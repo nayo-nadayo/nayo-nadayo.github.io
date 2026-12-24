@@ -92,6 +92,7 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 .sound { display: none; height: 152px; border-radius: 12px; }
 #sound { margin: 0 6px 10px; }
 .listen #sound, .spotify #viewSound, .spotify #endSound { display: block; }
+#endSound:empty, #viewSound:empty { height: 80px; } /* 마지막 화면에서는 늘 작은 플레이어를 씁니다 */
 /* 여기서 들을 수 없는 곡은 플레이어 자리에 제목과 YouTube 링크를 둡니다 */
 .sound:not(:empty) { background: var(--empty); align-content: center; justify-items: center; gap: 4px; padding: 0 16px; text-align: center; }
 .listen #sound:not(:empty), .spotify #viewSound:not(:empty), .spotify #endSound:not(:empty) { display: grid; }
@@ -141,6 +142,17 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 .song b { margin-top: 7px; font-weight: 400; font-size: .84rem; line-height: 1.3; }
 .song small { margin-top: 1px; font-size: .7rem; line-height: 1.3; color: var(--mute); }
 
+/* 한 달 곡을 다 봤을 때: 그 달의 카드를 한 화면에 모두 펼칩니다. 다 보면 오른쪽 아래에 펼치는 버튼이 생깁니다 */
+#spread { position: absolute; left: 12px; right: 12px; top: calc(max(18px, env(safe-area-inset-top)) + 44px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px); }
+#spread .mini { position: absolute; left: 0; top: 0; padding: 3px 3px 5px; transition: opacity .13s; }
+#spread .dim { opacity: .2; }
+#spread p { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0 2px; text-align: center; text-wrap: balance; font-size: .8rem; opacity: .6; }
+.laid #box { visibility: hidden; }
+.landing #box, .landing .view { overflow: visible; }
+#all { position: absolute; right: 8px; bottom: max(10px, env(safe-area-inset-bottom)); width: 44px; height: 44px; display: grid; place-items: center; animation: appear .5s cubic-bezier(.3,1.5,.5,1); }
+#all svg { width: 24px; fill: none; stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
+@keyframes appear { from { opacity: 0; transform: scale(.5); } }
+
 /* 하이라이트 */
 .reel-mid { margin: auto 0; display: grid; gap: 40px; }
 .strip { overflow: hidden; margin: 0 -12px; padding: 6px 0; }
@@ -150,13 +162,11 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 
 /* 마지막 화면 */
 #table { position: absolute; inset: 0; isolation: isolate; z-index: 0; transform-origin: 50% 0; transition: transform .85s cubic-bezier(.5,0,.15,1); }
-#viewer, #sheet { z-index: 3; }
 #table .mini { position: absolute; left: 0; top: 0; padding: 4px 4px 7px; }
 #table button.mini { cursor: pointer; }
 .icons { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 18px; }
-.icons button { width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
+.icons > * { width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
 .icons svg { width: 20px; fill: none; stroke: var(--line); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.capture .icons { visibility: hidden; }
 /* 마지막 장면: 다른 카드는 흐려지고 올해의 한 곡만 앞으로 나옵니다. 다 끝나면 버튼이 나타납니다 */
 .icons { transition: opacity .7s; }
 .opening .icons { opacity: 0; pointer-events: none; transition: none; }
@@ -172,22 +182,7 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 #board { --low: max(10px, env(safe-area-inset-bottom)); }
 #bar { position: absolute; left: 12px; right: 12px; bottom: var(--low); height: 80px; visibility: hidden; }
 .singing .icons { bottom: calc(var(--low) + 92px); transition-delay: .5s; }
-#hint { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: .9rem; opacity: 0; visibility: hidden; pointer-events: none; }
-.capture #hint { visibility: visible; animation: hint 2.4s ease-out; }
-@keyframes hint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
-#viewer { position: absolute; inset: 0; background: var(--bg); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 12px; padding: 0 12px; }
-#sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); display: grid; }
-#sheet button, #sheet a { min-height: 50px; display: grid; place-items: center; text-align: center; text-decoration: none; }
-/* 공유할 이미지를 만드는 동안(taking)에는 다른 것을 누르지 못하게 하고, 다 되면 이미지를 크게 보여 줍니다 */
-.taking::after { content: ""; position: absolute; inset: 0; z-index: 4; }
-.taking #bShare { animation: wait 1s ease-in-out infinite alternate; }
-@keyframes wait { to { opacity: .25; } }
-#sheet.photo { top: 0; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 12px; padding-top: max(16px, env(safe-area-inset-top)); border: 0; border-radius: 0; background: var(--bg); }
-.singing #sheet.photo { bottom: calc(var(--low) + 80px); padding-bottom: 8px; }
-#sheet img { place-self: center; max-width: 100%; max-height: 100%; border: 1px solid var(--soft); z-index: 1; }
-.choices { display: flex; flex-wrap: wrap; gap: 0 10px; }
-.choices > * { flex: 1 1 40%; line-height: 1.25; }
-.choices > :last-child { flex-basis: 100%; color: var(--mute); }
+#viewer { position: absolute; inset: 0; z-index: 3; background: var(--bg); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 12px; padding: 0 12px; }
 
 /* 플레이어는 하나뿐이고, 필요한 카드 자리로 옮겨 다닙니다. 위에 아무것도 얹지 않습니다. */
 #player { position: absolute; z-index: 5; background: #000; }
@@ -202,4 +197,4 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 /* 키가 작은 화면에서도 첫 카드가 한눈에 들어오게 글 사이를 좁히고, 아주 작으면 점을 뺍니다 */
 @media (max-height: 640px) { .listen.first #grab { padding: 14px 14px 10px; } .listen.first #count { margin-bottom: 9px; } #grab #howto { gap: 4px; } #lyrics { margin: -9px auto 0; } .word { min-height: 41px; } }
 @media (max-height: 590px) { .listen.first #grab { padding-bottom: 6px; } .listen.first #count, .solo #lyrics { display: none; } .listen #find { margin-bottom: 8px; } .words { gap: 0 4px; } .word { min-height: 37px; font-size: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .demo, .word, #tree .face { animation: none; } #pic .scene, #table { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .demo, .word, #tree .face, #all { animation: none; } #pic .scene, #table { transition: none; } }

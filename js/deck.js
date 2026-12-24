@@ -21,7 +21,7 @@ export async function turn(d) {
   busy = true; const w = view.offsetWidth;
   on.lift?.(); on.drag?.(-d);
   await animate(card, [{ transform: T(dx, 0, dx * .02) }, { transform: T(d * w, 0, d * 7) }], 180, 'ease-in');
-  on.turn(-d);
+  if (on.turn(-d) === false) { dx = dy = 0; busy = false; card.style.transform = 'none'; return; } // 카드를 넘기는 대신 다른 화면으로 갔습니다
   await animate(card, [{ transform: T(-d * w, 0, -d * 7) }, { transform: 'none' }], 220, 'ease-out');
   dx = dy = 0; busy = false; on.settle?.();
 }
@@ -30,6 +30,12 @@ export async function enter(rise) {
   busy = true;
   await animate(card, [{ transform: rise ? T(0, view.offsetHeight) : T(view.offsetWidth, 0, 6) }, { transform: 'none' }], rise ? 620 : 300, rise ? 'cubic-bezier(.22,.8,.24,1)' : 'ease-out');
   busy = false; on.settle?.();
+}
+// 펼쳐 둔 카드 중 하나가 그 자리(가운데 x, y, 폭 w, 기울기 turn)에서 커지면서 날아옵니다
+export async function land({ x, y, w, turn: r }) {
+  busy = true; const box = $('deck'), b = card.getBoundingClientRect(); box.classList.add('landing');
+  await animate(card, [{ transform: `translate(${x - b.left - b.width / 2}px,${y - b.top - b.height / 2}px) scale(${w / b.width}) rotate(${r}deg)` }, { transform: 'none' }], 460, 'cubic-bezier(.22,.8,.24,1)');
+  box.classList.remove('landing'); busy = false; on.settle?.();
 }
 async function back() {
   const a = T(dx, dy, dx * .02); dx = dy = 0; on.drag?.(0);
@@ -62,7 +68,7 @@ addEventListener('pointerup', e => { if (from?.id === e.pointerId) up(true); });
 addEventListener('pointercancel', e => { if (from?.id === e.pointerId) up(false); });
 grab.addEventListener('click', () => { if (moved) { moved = false; return; } dx = dy = 0; keep(); });
 addEventListener('keydown', e => {
-  if ($('deck').hidden || $('stage').hidden || busy || e.target.matches?.('input')) return; // 음량 막대의 방향키는 그대로 둡니다
+  if ($('deck').hidden || $('stage').hidden || !$('spread').hidden || busy || e.target.matches?.('input')) return; // 음량 막대의 방향키는 그대로 둡니다
   dx = dy = 0;
   if (e.key === 'ArrowLeft') turn(1); else if (e.key === 'ArrowRight') turn(-1); else if (e.key === 'ArrowDown') { e.preventDefault(); keep(); } else if (e.key === 'ArrowUp') { e.preventDefault(); on.tapCard?.(); }
 });

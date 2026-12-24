@@ -8,7 +8,7 @@
     {"id": "gen3", "name": {"ko": "3기생", "ja": "3期生", "en": "Gen 3"}, "members": ["pekora", "flare", "noel", "marine"]},
     {"id": "gen4", "name": {"ko": "4기생", "ja": "4期生", "en": "Gen 4"}, "members": ["kanata", "coco", "watame", "towa", "luna"]},
     {"id": "id1", "name": {"ko": "AREA15", "ja": "AREA15", "en": "AREA15"}, "members": ["risu", "moona", "iofi"]},
-    {"id": "gen5", "name": {"ko": "5기생", "ja": "5期生", "en": "Gen 5"}, "members": ["lamy", "nene", "botan", "polka"]},
+    {"id": "gen5", "name": {"ko": "네포라보", "ja": "ねぽらぼ", "en": "NePoLaBo"}, "members": ["lamy", "nene", "botan", "polka"]},
     {"id": "myth", "name": {"ko": "Myth", "ja": "Myth", "en": "Myth"}, "members": ["calliope", "kiara", "ina", "gura", "ame"]},
     {"id": "id2", "name": {"ko": "holoro", "ja": "holoro", "en": "holoro"}, "members": ["ollie", "anya", "reine"]},
     {"id": "promise", "name": {"ko": "Promise", "ja": "Promise", "en": "Promise"}, "members": ["irys", "sana", "fauna", "kronii", "mumei", "bae"]},

@@ -5,6 +5,7 @@ import * as spotify from './spotify.js';
 import * as sound from './sound.js';
 import * as deck from './deck.js';
 import { arrange, openFinder, parent } from './finder.js';
+import { spread } from './spread.js';
 import { scatter, playOrder, places, span } from './board.js';
 import { finale } from './finale.js';
 import { photo } from './photo.js';
@@ -32,6 +33,7 @@ const clip = (s, len) => { const start = startOf(s); return { start, end: start 
 
 // 음량: 웹에서 바꿀 수 있는 것은 YouTube 플레이어뿐이고, iPhone에서는 그것도 안 됩니다. 스포티파이 플레이어에는 음량 기능이 없습니다
 const probe = new Audio(); probe.volume = .5;
+const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const VOLUME = !SPOTIFY && probe.volume === .5; let volume = VOLUME ? cfg.volume : 100;
 if (VOLUME) youtube.setVolume(volume);
 
@@ -48,9 +50,9 @@ function setLang(l) {
   $('soundText').textContent = t.sound; $('unofficial').textContent = t.unofficial;
   $('only').querySelector('span').textContent = t.only; $('onlyNote').textContent = t.onlyNote.replace('{n}', noPreview);
   $('cutoff').textContent = (SPOTIFY ? t.cutoffSongs : t.cutoff).replace('{date}', new Intl.DateTimeFormat(l, { dateStyle: 'long' }).format(new Date(cfg.cutoff + 'T00:00')));
-  $('hint').textContent = t.capture; $('reelSkip').textContent = t.skip;
+  $('reelSkip').textContent = t.skip;
   $('volume').querySelector('input').setAttribute('aria-label', t.volume);
-  for (const [id, k] of [['bPlay', 'play'], ['bShare', 'share'], ['bNew', 'make'], ['grab', 'keep']]) $(id).setAttribute('aria-label', t[k]);
+  for (const [id, k] of [['bPlay', 'play'], ['bShare', 'share'], ['bNew', 'make'], ['grab', 'keep'], ['all', 'all']]) $(id).setAttribute('aria-label', t[k]);
 }
 
 /* ---------- 고른 카드와 공유 주소 ---------- */
@@ -135,7 +137,7 @@ function route() {
 
 /* ---------- 카드 화면 공통 ---------- */
 function face({ song, title, sub, solo, find, ask, under, top }) {
-  show('deck'); closeTree(); $('volume').hidden = true; $('deck').classList.remove('first');
+  show('deck'); closeTree(); $('spread').hidden = $('all').hidden = $('volume').hidden = true; $('deck').classList.remove('laid'); $('deck').classList.remove('first');
   $('deck').classList.toggle('solo', !!solo); $('deck').classList.toggle('listen', SPOTIFY && !!song);
   $('card').classList.toggle('blank', !song); $('card').classList.remove('demo');
   $('pic').replaceChildren(); if (song) picture(song);
@@ -233,13 +235,24 @@ function backTo(m) {
   const prev = MONTHS.filter(k => k < m && monthSongs(k).length).pop();
   $('top').classList.toggle('prev', !!prev); $('top').title = prev ? t.back : ''; $('top').onclick = () => prev ? step(() => month(prev)) : back();
 }
-function month(m) {
+// 그 달의 카드를 다 본 다음에 카드를 또 넘기면, 그 달의 카드가 한 화면에 모두 펼쳐집니다. 누르면 그 카드로 바로 갑니다. 저절로 펼쳐지는 것은 달마다 한 번이고, 그다음부터는 오른쪽 아래 버튼으로 엽니다
+const met = new Set(), laid = new Set(); let respread = null; // met: 본 곡, laid: 펼쳐 본 달
+function month(m, pick) { // pick: 펼친 화면에서 돌아올 때. { i: 몇 번째 곡, from: 그 카드가 놓여 있던 자리 }
   state.at = m;
-  const list = monthSongs(m), n = list.length; let i = Math.max(0, list.indexOf(firstOf(m))), dir = 1, auto = false;
+  const list = monthSongs(m), n = list.length; let i = pick?.i ?? Math.max(0, list.indexOf(firstOf(m))), dir = 1, auto = false;
   const draw = () => {
-    const s = list[i]; state.view[m] = s.id;
+    const s = list[i]; state.view[m] = s.id; met.add(s.id); $('all').hidden = n < 4 || !list.every(x => met.has(x.id));
     picture(s); $('name').textContent = s.title; $('who').textContent = singer(s); wheel($('count'), n, i);
     lyrics($('lyrics'), s); cue(s); prepare([n > 1 && list[(i + dir + n) % n], firstOf(m + 1)]); // 플레이어 자리는 나머지가 다 놓인 뒤에 정해집니다
+  };
+  const lay = () => {
+    laid.add(m); let next = { i }; const from = $('card').parentElement.getBoundingClientRect(); // 카드 뭉치가 놓여 있던 자리
+    visit(() => {
+      lift(); player.hide(); $('all').hidden = true; $('deck').classList.add('laid'); $('spread').hidden = false;
+      $('top').classList.remove('prev'); $('top').onclick = () => back(); $('under').onclick = () => back(() => onward(m));
+      const cards = list.map(s => ({ pic: shot(s, state.image[s.id]), name: `${s.title}, ${singer(s)}` })), choose = (k, at) => { next = { i: k, from: at }; setTimeout(back, 130); };
+      const unfold = from => spread($('spread'), cards, { from, note: t.again, choose }); unfold(from); respread = () => unfold();
+    }, { close: () => month(m, next) });
   };
   // 노래가 끝나면 다음 카드로 넘어갑니다. 넘어온 카드가 소리 없는 곡이면 잠깐 보여 주고 또 넘어갑니다
   const next = SPOTIFY && n > 1 ? () => deck.idle() && (deck.turn(-1), auto = true) : undefined;
@@ -247,12 +260,12 @@ function month(m) {
   deck.setHandlers({
     ...put(cfg.sleeveSeconds), lift() { auto = false; lift(); }, tapCard: () => SPOTIFY ? flip(list[i]) : preview(list[i], next),
     settle() { warmUp(list[i]); if (SPOTIFY && !list[i].spotify) { clearTimeout(settle); if (auto) settle = setTimeout(next, 4000); } else previewLater(list[i], next); },
-    turn: n > 1 ? d => { dir = d; i = (i + d + n) % n; draw(); } : null, drag: nudge,
+    turn: n > 1 ? d => { if (d === dir && !$('all').hidden && !laid.has(m)) { lay(); return false; } dir = d; i = (i + d + n) % n; draw(); } : null, drag: nudge,
     keep() { state.picks[m] = list[i].id; onward(m); },
   });
-  deck.enter();
+  pick?.from ? deck.land(pick.from) : deck.enter();
   backTo(m);
-  $('under').onclick = () => onward(m);
+  $('under').onclick = () => onward(m); $('all').onclick = lay;
 }
 
 /* ---------- 올해의 한 곡 ---------- */
@@ -322,13 +335,15 @@ function reel(h) {
 /* ---------- 흩뿌린 카드 ---------- */
 let view = null, relay = null;
 function board(h, mine, first) {
-  show('board'); view = h; $('viewer').hidden = $('sheet').hidden = $('end').hidden = true; $('month').textContent = ''; $('board').classList.remove('capture', 'taking', 'opening', 'singing');
+  show('board'); view = h; live = null; $('viewer').hidden = $('end').hidden = true; $('month').textContent = ''; $('board').classList.remove('opening', 'singing');
   const see = order => need(() => visit(() => watch(order), { close: shutViewer })), open = i => see([i]);
-  const lay = (still, sharp) => { scatter($('table'), h.songs.length, h.big, h.seed, (i, small) => thumb(shot(h.songs[i], h.image[i]), small && !sharp), open, i => `${h.songs[i].title}, ${singer(h.songs[i])}`, still); fit(); };
+  const lay = (still, sharp) => {
+    scatter($('table'), h.songs.length, h.big, h.seed, (i, small) => thumb(shot(h.songs[i], h.image[i]), small && !sharp), open, i => `${h.songs[i].title}, ${singer(h.songs[i])}`, still); fit(); share(h);
+    if (mine) history.replaceState(history.state, '', shareUrl(h).replace(/^.*#/, '#')); // X에 다녀오는 사이에 휴대폰이 이 페이지를 닫았어도, 다시 열리면 고른 카드가 그대로 나옵니다
+  };
   lay(first, first); relay = () => lay(true); if (first) premiere(h);
-  $('table').onclick = () => { if (mine && !$('board').classList.contains('capture')) { h.seed = state.seed = newSeed(); lay(); } };
-  $('bPlay').onclick = () => see(playOrder(h.songs.length, h.big, h.seed));
-  $('bShare').onclick = () => visit(() => capture(h), { close: () => shutCapture() });
+  $('table').onclick = () => { if (mine) { h.seed = state.seed = newSeed(); lay(); } };
+  $('bPlay').onclick = () => { const all = playOrder(h.songs.length, h.big, h.seed), k = Math.max(0, all.indexOf(live)); see([...all.slice(k), ...all.slice(0, k)]); }; // 나오고 있는 노래부터 이어서
   $('bNew').onclick = () => {
     if (mine && !confirm(t.restart)) return;
     if (mine) state = { ...state, picks: {}, view: {}, image: {}, most: null, draft: null, at: 1, done: false };
@@ -337,84 +352,80 @@ function board(h, mine, first) {
   // 링크로 바로 들어온 사람은 소리와 비공식 안내를 먼저 봅니다
   function need(fn) { if (entered) return fn(); visit(() => intro(() => back(fn))); }
 }
-// 올해의 한 곡이 맨 아래 작은 플레이어에서 나오는 동안(singing)에는 버튼이 그 위로 올라가므로, 카드도 버튼에 걸리지 않게 한꺼번에 조금 물러납니다
+// 노래는 맨 아래 작은 플레이어와 감상 화면 사이를 오가며 이어집니다. 어느 버튼을 눌러도 나오던 노래가 처음으로 돌아가지 않습니다. live: 지금 나오는 카드의 순서
+let live = null;
+const sing = (i, o) => { const again = live === i; live = i; player.play({ song: view.songs[i], stay: true, ms: again ? 380 : 0, ...o }); };
+// 나오던 노래를 맨 아래 작은 플레이어로 내려놓습니다. 나오는 노래가 없으면 자리를 비웁니다
+function dock(ms = 380) {
+  const on = SPOTIFY && live != null && player.move({ at: $('bar'), ms, loop: true, onRound: null, onEnd: null });
+  if (!on) { live = null; player.hide(); }
+  $('board').classList.toggle('singing', on); fit();
+}
+// 작은 플레이어가 있는 동안(singing)에는 버튼이 그 위로 올라가므로, 카드도 버튼에 걸리지 않게 한꺼번에 조금 물러납니다
 function fit() {
   const b = $('board'), table = $('table'); if (!b.classList.contains('singing')) { table.style.transform = ''; return; }
   const [y0, y1] = span(places(table)), top = parseFloat(getComputedStyle(b).paddingTop), room = $('icons').offsetTop - 16 - top, k = Math.min(1, room / (y1 - y0));
   table.style.transform = `translateY(${(top + room / 2 - (y0 + y1) / 2 * k).toFixed(1)}px) scale(${k.toFixed(4)})`;
 }
-function quiet() { player.hide(); $('board').classList.remove('singing'); fit(); }
-// 다 고른 다음 한 번만 나오는 마지막 장면. 올해의 한 곡이 앞으로 나오면 노래가 나오고, 한 번 다 나오거나 화면을 누르면 카드가 모두 놓인 화면이 됩니다.
-// 노래는 그 뒤로도 작은 플레이어에서 이어집니다. 공유할 때도 끊기지 않고, 감상하기를 누르거나 다른 화면으로 가면 멈춥니다
+// 다 고른 다음 한 번만 나오는 마지막 장면. 올해의 한 곡이 앞으로 나오면 노래가 나오고, 한 번 다 나오거나 화면을 누르면 카드가 모두 놓인 화면이 됩니다. 노래는 그 뒤로도 이어집니다
 function premiere(h) {
-  const song = h.songs[h.big], slot = $('endSound'), bar = $('bar'), again = relay, size = () => `${$('table').clientWidth} ${$('table').clientHeight}`, was = size();
-  $('endTitle').textContent = `This was my ${cfg.year}`; slot.replaceChildren(); $('end').hidden = false; $('board').classList.add('opening'); relay = null; let sung = false;
-  const sing = at => { sung = true; player.play({ song, at, loop: true, onRound: () => curtain?.settle() }); };
+  const song = h.songs[h.big], slot = $('endSound'), again = relay, size = () => `${$('table').clientWidth} ${$('table').clientHeight}`, was = size();
+  $('endTitle').textContent = `This was my ${cfg.year}`; $('end').hidden = false; $('board').classList.add('opening'); relay = null; let sung = false;
+  if (song) caption(slot, song, true); else slot.replaceChildren();
+  const start = at => { sung = true; sing(h.big, { at, loop: true, onRound: () => curtain?.settle() }); };
   curtain = finale({
     table: $('table'), big: h.big, slot,
     name(i) { const m = MONTHS.find(k => state.picks[k] === h.songs[i].id); return m ? monthName(m) : ''; },
     say(text) { $('month').textContent = text; if (text) $('month').animate?.([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 200); },
     swish: s => sound.sleeve(s, cfg.sleeveVolume),
-    sing() { if (song.spotify) return sing(slot); caption(slot, song, true); settle = setTimeout(() => curtain?.settle(), 6000); }, // 소리가 없는 곡은 제목과 YouTube 링크를 잠깐 보여 줍니다
+    sing() { if (song.spotify) start(slot); else settle = setTimeout(() => curtain?.settle(), 6000); }, // 소리가 없는 곡은 제목과 YouTube 링크를 잠깐 보여 줍니다
     done(ms) {
-      rest(); slot.replaceChildren(); $('board').classList.remove('opening'); relay = again;
-      if (song?.spotify && !sung) sing(bar); // 노래가 나오기 전에 눌러서 넘긴 경우
-      if (song?.spotify && player.move(bar, ms)) $('board').classList.add('singing'); else player.hide();
-      size() !== was ? relay() : fit();
+      rest(); $('board').classList.remove('opening'); relay = again;
+      if (song?.spotify && !sung) start($('bar')); // 노래가 나오기 전에 눌러서 넘긴 경우
+      dock(ms); size() !== was ? relay() : share(h);
     },
   });
   if (song) player.prepare([song], slot);
 }
-const shutViewer = () => { $('viewer').hidden = true; player.hide(); };
+const shutViewer = () => { $('viewer').hidden = true; dock(); };
 function watch(order) {
-  quiet();
-  const v = $('viewer'), pic = $('viewPic'), link = $('viewLink'); let n = 0;
+  const v = $('viewer'), pic = $('viewPic'), link = $('viewLink'), alone = order.length < 2; let n = 0;
   // 여기서 소리가 안 나는 곡은 이어 듣기에서 건너뛰고, 그 카드만 눌렀을 때 YouTube로 안내합니다
   const all = order, loud = order.filter(i => !SPOTIFY || view.songs[i].spotify); if (loud.length) order = loud;
   v.hidden = false; link.hidden = !SPOTIFY;
   const step = () => {
     if (v.hidden) return; if (n >= order.length) return back();
-    const i = order[n++], s = view.songs[i], left = all.slice(all.indexOf(i)).map(k => view.songs[k].id);
+    const i = order[n++], s = view.songs[i], left = all.slice(all.indexOf(i)).map(k => view.songs[k].id), last = n === order.length;
     link.textContent = s.audio && left.length < 2 ? t.listen : t.youtube; link.href = left.length > 1 ? `https://www.youtube.com/watch_videos?video_ids=${left.join()}` : `https://www.youtube.com/watch?v=${s.id}`;
     pic.replaceChildren(thumb(shot(s, view.image[i]))); lyrics($('viewLyrics'), s); if (SPOTIFY) caption($('viewSound'), s);
-    if (SPOTIFY && !s.spotify) player.hide(); else player.play({ song: s, id: s.id, at: SPOTIFY ? $('viewSound') : pic, start: sec(s.start) || 0, onEnd: step });
-    if (n < order.length) prepare([view.songs[order[n]]]);
+    if (!SPOTIFY) player.play({ id: s.id, at: pic, start: sec(s.start) || 0, onEnd: step });
+    else if (!s.spotify) { live = null; player.hide(); }
+    // 마지막 곡은 한 번 다 나오면 되풀이하면서 맨 아래로 내려가고, 한 장만 볼 때는 닫을 때까지 되풀이합니다
+    else sing(i, { at: $('viewSound'), loop: last, onEnd: last ? null : step, onRound: last && !alone ? () => back() : null });
+    if (!last) prepare([view.songs[order[n]]]);
   };
   v.onclick = e => { if (e.target === v) back(); };
   step();
 }
-// 공유: 화면 속 카드를 이미지 한 장으로 만들어 크게 보여 주고, 저장하거나 링크와 함께 보냅니다.
-// 이미지를 만들지 못하는 브라우저에서는 버튼을 감추고 직접 캡처하게 한 다음, 화면을 누르면 링크를 공유합니다
-let shutCapture = () => {}, taken = null; // taken: 마지막으로 만든 이미지. 카드가 그대로면 다시 만들지 않습니다
-function capture(h) {
-  const b = $('board'), table = $('table'), sheet = $('sheet'), click = table.onclick, touch = matchMedia('(pointer: coarse)').matches, url = shareUrl(h), text = `This was my ${cfg.year}`; let open = true;
-  shutCapture = () => { open = false; sheet.hidden = true; b.classList.remove('capture', 'taking'); table.onclick = click; table.removeEventListener('click', next, true); };
-  const link = (label, href) => { const x = el('a', '', label); x.href = href; return x; }, item = (label, fn) => { const x = el('button', '', label); x.type = 'button'; x.onclick = fn; return x; };
-  function choices(file) {
-    const send = file && navigator.canShare?.({ files: [file] }) ? { files: [file], text, url } : { text, url };
-    const x = link('X', `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`); x.target = '_blank'; x.rel = 'noopener';
-    const copy = item(t.copy, async () => { try { await navigator.clipboard.writeText(url); copy.textContent = t.copied; } catch { prompt(t.copy, url); } });
-    return [...(touch && navigator.share ? [item(t.more, () => navigator.share(send).catch(() => {}))] : []), ...(touch ? [x] : []), copy, item(t.close, () => back())];
-  }
-  async function take() {
-    const key = `${url} ${table.clientWidth} ${table.clientHeight}`; if (taken?.key === key) return taken;
-    const pic = await Promise.race([photo(table, h.songs.map((s, i) => shot(s, h.image[i])), `my-${cfg.year}.jpg`), new Promise((_, no) => setTimeout(no, 12000))]);
-    if (taken) URL.revokeObjectURL(taken.src); return taken = { ...pic, key, src: URL.createObjectURL(pic.file) };
-  }
-  async function present({ file, src, top }) {
-    const img = el('img'), save = link(t.save, src); save.download = file.name; img.src = src; img.alt = text; await img.decode();
-    if (!open) return; b.classList.remove('taking');
-    sheet.className = 'photo'; sheet.replaceChildren(img, el('div', 'choices', save, ...choices(file))); sheet.hidden = false;
-    if (calm() || !img.animate) return; // 화면에 놓여 있던 카드가 그대로 이미지로 줄어드는 모습
-    const from = table.getBoundingClientRect(), to = img.getBoundingClientRect(), k = from.width / table.clientWidth, transform = `translate(${from.left - to.left}px,${from.top + top * k - to.top}px) scale(${from.width / to.width})`;
-    img.animate([{ transformOrigin: '0 0', transform, borderColor: 'transparent' }, { transformOrigin: '0 0', transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,0,.1,1)' });
-  }
-  const menu = () => { sheet.className = ''; sheet.replaceChildren(...choices()); sheet.hidden = false; };
-  const next = e => { e.stopPropagation(); e.preventDefault(); table.removeEventListener('click', next, true); menu(); };
-  b.classList.add('taking');
-  take().then(present).catch(() => { if (!open) return; b.classList.remove('taking'); quiet(); b.classList.add('capture'); touch ? table.addEventListener('click', next, true) : menu(); });
+// 공유: 누르면 X의 글쓰기 화면이 바로 열리고, 글과 링크가 채워져 있습니다. X는 링크로 이미지를 받지 않아서,
+// 놓인 카드를 찍은 이미지를 미리 만들어 두었다가 누를 때 휴대폰에 저장합니다. 이미지를 만들지 못하는 브라우저에서는 X만 엽니다
+let posting = '', taken = null, taking; // posting: 지금 공유 버튼의 주소, taken: 그 주소에 맞춰 만들어 둔 이미지
+function share(h) {
+  const a = $('bShare'), key = `https://x.com/intent/post?text=${encodeURIComponent(`This was my ${cfg.year}`)}&url=${encodeURIComponent(shareUrl(h))}`;
+  a.href = posting = key; clearTimeout(taking); if (IPHONE) return; // iPhone은 저장할지 묻는 창이 X를 가리고, 저장해도 사진첩에 들어가지 않습니다
+  const take = async () => {
+    if ($('board').hidden || $('board').classList.contains('opening') || posting !== key) return; // 마지막 장면이 끝나면 다시 부릅니다
+    const pic = await photo($('table'), h.songs.map((s, i) => shot(s, h.image[i])), `my-${cfg.year}-${h.seed.toString(36)}.jpg`).catch(() => null);
+    if (!pic || posting !== key) return; if (taken) URL.revokeObjectURL(taken.src); taken = { key, src: URL.createObjectURL(pic), name: pic.name };
+  };
+  taking = setTimeout(take, 900);
+  a.onclick = () => {
+    if (taken?.key !== key || taken.saved) return;
+    const save = el('a'); save.href = taken.src; save.download = taken.name; save.click(); taken.saved = true; toast(t.saved);
+    $('board').animate?.([{ opacity: .25 }, { opacity: 1 }], 380);
+  };
 }
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('board').hidden) relay?.(); }, 250); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('board').hidden) relay?.(); else if (!$('deck').hidden && !$('spread').hidden) respread?.(); }, 250); });
 
 /* ---------- 시작 ---------- */
 setLang(guess);

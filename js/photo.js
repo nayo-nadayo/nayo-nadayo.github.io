@@ -12,7 +12,7 @@ async function load(at) {
   }
   return null; // 지워진 영상은 빈 카드로 둡니다
 }
-// table: 카드가 놓인 자리, shots: 카드마다 그림의 주소. 돌려주는 top, bottom은 이미지에 담긴 범위(table 안에서의 px)
+// table: 카드가 놓인 자리, shots: 카드마다 그림의 주소
 export async function photo(table, shots, name) {
   const S = WIDTH / table.clientWidth, root = document.documentElement, dark = root.classList.contains('darkened'), px = parseFloat;
   root.classList.remove('darkened'); // 브라우저가 화면을 어둡게 바꿔 놓았어도 원래 색으로 그립니다
@@ -38,5 +38,5 @@ export async function photo(table, shots, name) {
     g.restore();
   }
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', .92));
-  return { file: new File([blob], name, { type: 'image/jpeg' }), top, bottom };
+  return new File([blob], name, { type: 'image/jpeg' });
 }

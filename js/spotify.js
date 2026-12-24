@@ -6,7 +6,8 @@ const SIZE = 3; // 지금 곡 + 미리 올려 둔 두 곡
 // 곡마다 플레이어를 새로 만듭니다. 하나에 곡을 바꿔 끼우면 뒤로 가기를 눌렀을 때 앞 곡으로 돌아가 버립니다
 const slots = [];
 let api, text = {}, now = null, spot = null, wanted = [], again, later;
-const uri = s => 'spotify:' + (s.spotify.includes(':') ? s.spotify : 'track:' + s.spotify);
+// 앨범 주소(album:)로 틀면 플레이어에 이전/다음 버튼이 나오는데, 한 곡짜리 앨범에서 누르면 같은 노래가 처음으로 돌아갑니다. 한 번 틀어서 곡 주소(track)를 알게 되면 그다음부터는 그 주소로 틉니다
+const uri = s => s.track || 'spotify:' + (s.spotify.includes(':') ? s.spotify : 'track:' + s.spotify);
 const find = u => slots.find(s => s.uri === u), cur = () => now && find(now.uri);
 
 export const isMuted = () => false;
@@ -22,14 +23,15 @@ function place(box) {
 }
 addEventListener('resize', () => { const s = cur(); if (s) place(s.box); });
 
-function open(u) {
-  while (slots.length >= SIZE) close(slots.find(s => s !== cur() && !wanted.includes(s.uri)) || slots.find(s => s !== cur()));
-  const box = el('div', 'spot off', el('div')), s = { uri: u, box, born: performance.now() };
+function open(song) {
+  const u = uri(song), need = wanted.map(uri);
+  while (slots.length >= SIZE) close(slots.find(s => s !== cur() && !need.includes(s.uri)) || slots.find(s => s !== cur()));
+  const box = el('div', 'spot off', el('div')), s = { uri: u, song, box, born: performance.now() };
   slots.push(s); home.append(box); if (spot) place(box);
   api.createController(box.firstChild, { uri: u, width: '100%', height: 152 }, c => {
     s.sp = c; if (s.gone) return c.destroy();
     c.addListener('ready', () => { if (s.ready) return; s.ready = true; if (s === cur()) { if (now.play) go(s); soon(); } else fill(); });
-    c.addListener('playback_started', () => heard(s));
+    c.addListener('playback_started', e => heard(s, e?.data));
     c.addListener('playback_update', ({ data }) => update(s, data));
   });
   return s;
@@ -43,36 +45,39 @@ function close(s) {
 function soon(ms = 1500) { clearTimeout(later); later = setTimeout(fill, ms); }
 function fill() {
   if (!api || slots.some(s => !s.ready && performance.now() - s.born < 8000)) return;
-  const u = wanted.find(u => !find(u)); if (u) open(u);
+  const song = wanted.find(s => !find(uri(s))); if (song) open(song);
 }
 // at: 아직 아무 곡도 틀지 않았을 때, 곧 플레이어가 놓일 자리
 export function prepare(songs, at) {
-  wanted = songs.filter(s => s?.spotify).map(uri).filter(u => u !== now?.uri).slice(0, SIZE - 1); if (at) spot = at;
+  wanted = songs.filter(s => s?.spotify && s !== now?.song).slice(0, SIZE - 1); if (at) spot = at;
   if (!cur() || cur().ready) soon(at ? 100 : undefined);
 }
 
+// 이미 나오고 있는 곡이면 그 플레이어를 그대로 옮겨 씁니다. 그래서 노래가 끊기거나 처음으로 돌아가지 않습니다
 function show(o) {
   clearTimeout(again); noteEl.textContent = '';
-  const u = uri(o.song); let old = cur(), s = find(u);
-  if (s?.spent) { if (old === s) old = null; close(s); s = null; }
-  now = { ...o, uri: u }; spot = o.at;
-  if (old && old !== s) close(old);
+  const old = cur(); let s = old && now.song === o.song ? old : find(uri(o.song));
+  const from = s && s === old && !s.spent && o.ms && s.box.getBoundingClientRect();
+  if (s?.spent) { close(s); s = null; }
+  now = { ...o, uri: s?.uri || uri(o.song) }; spot = o.at;
+  if (old && old !== s && !old.gone) close(old);
   if (!api) { if (o.play) again = setTimeout(() => { if (!api) noteEl.textContent = text.offlineSpotify; }, 10000); return null; }
-  s ||= open(u); place(s.box); s.box.classList.remove('off');
+  s ||= open(o.song); place(s.box); s.box.classList.remove('off'); if (from) slide(s.box, from, o.ms);
   return s;
+}
+function slide(box, a, ms) {
+  const b = box.getBoundingClientRect(); if (calm() || !box.animate) return;
+  box.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.5,0,.15,1)' });
 }
 // 카드가 바뀌면 그 곡을 올려 둡니다. 소리는 play를 부를 때 납니다
 export function cue(song, at) { show({ song, at, play: false }); }
-// play({ song, at, loop, onStart, onEnd, onRound }). 다음으로 넘어갈 때는 onEnd가 true를 돌려줍니다. loop면 넘어가지 않고 되풀이합니다.
-// onRound를 주면 되풀이할 때마다 부르고, 로그인해서 전곡을 듣는 사람에게는 끝까지 들려준 다음 되풀이합니다
+// play({ song, at, ms, from, loop, stay, onEnd, onRound })
+// ms: 나오던 곡을 옮길 때 움직이는 시간, from: 시작할 자리(1/1000초)
+// loop: 넘어가지 않고 되풀이합니다. 되풀이할 때마다 onRound를 부릅니다. 아니면 끝날 때 onEnd를 부르고, 다음으로 넘어가면 onEnd가 true를 돌려줍니다
+// stay: 마지막 화면의 노래. 다른 앱에 갔다 오면 멈춘 자리부터 이어서 틀고, 로그인해서 전곡을 듣는 사람에게는 끝까지 들려줍니다
 export function play(o) { const s = show({ ...o, play: true }); if (s?.ready) go(s); }
-// 소리를 끊지 않고 플레이어를 다른 자리로 옮깁니다. 옮길 플레이어가 없으면 false
-export function move(at, ms) {
-  const s = cur(); if (!s) return false;
-  const a = s.box.getBoundingClientRect(); now.at = spot = at; place(s.box); const b = s.box.getBoundingClientRect();
-  if (!calm()) s.box.animate?.([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.5,0,.15,1)' });
-  return true;
-}
+// 소리를 끊지 않고 플레이어를 다른 자리로 옮깁니다. 멈춰 둔 노래는 멈춘 채로 옮깁니다. 옮길 플레이어가 없으면 false
+export function move(o) { return !!cur() && !!show({ ...now, ...o }); }
 function go(s) {
   if (s.begun) { if (s.paused) s.sp.resume(); return; }
   s.sp.play();
@@ -81,33 +86,36 @@ function go(s) {
     again = setTimeout(() => { if (!s.begun && s === cur()) noteEl.textContent = text.press; }, 2500);
   }, 1500);
 }
-function heard(s) {
+function heard(s, d) {
   if (s !== cur() || s.begun) return;
-  s.begun = performance.now(); now.play = true; clearTimeout(again); noteEl.textContent = ''; now.onStart?.(); soon(300); plan(s, 0);
+  if (s.uri.includes(':album:') && d?.playingURI?.startsWith('spotify:track:')) s.song.track ||= d.playingURI;
+  s.begun = performance.now(); now.play = true; clearTimeout(again); noteEl.textContent = ''; soon(300); plan(s, 0);
+  if (now.from) { s.sp.seek(now.from / 1000); now.from = 0; }
 }
 // 스포티파이는 미리 듣기(15~29초)가 3분의 2쯤 지나면, 노래가 남아 있어도 가입 안내로 플레이어를 덮습니다. 그 직전에 다음으로 넘깁니다.
 // 듣는 사람이 직접 멈추면 그때 안내가 뜨므로, 그 뒤로 다시 튼 곡은 끝까지 들려줍니다
 const cut = s => Math.min(s.len || 15000, 30000) * .66 - 400;
 function plan(s, at) {
-  clearTimeout(s.end);
+  clearTimeout(s.end); s.at = at; s.when = performance.now();
   const end = s.own || s.whole ? (s.len || 30000) - 300 : cut(s);
   s.end = setTimeout(() => done(s), Math.max(0, end - at));
 }
+const where = s => s.at + (s.paused ? 0 : performance.now() - s.when); // 지금 나오는 자리
 function update(s, d) {
   if (s !== cur()) { if (!d.isPaused) s.sp.pause(); return; }
   if (d.duration > 0) s.len = d.duration;
-  s.paused = d.isPaused;
-  if (!d.isPaused) { if (d.position > 0) { heard(s); plan(s, d.position); } return; }
-  const been = s.begun ? performance.now() - s.begun : 0;
-  if (been > 5000 && (!(d.position > 0) || s.len - d.position < 1000)) done(s); // 끝까지 가서 멈춘 것
-  else if (been > 1000 && !d.isBuffering) { s.own = true; clearTimeout(s.end); } // 직접 멈춘 것
+  if (!d.isPaused) { s.paused = false; if (d.position > 0) { heard(s, d); plan(s, d.position); } return; }
+  if (!s.begun || d.isBuffering || performance.now() - s.begun < 1000) return;
+  // 멈춘 까닭: 끝까지 갔거나, 듣는 사람이 직접 멈췄거나. 멈추면서 자리를 0으로 알려 줄 때가 있어, 마지막으로 나오던 자리로 가립니다
+  const at = Math.max(d.position || 0, where(s)); s.paused = true;
+  if (s.len - at < 2000) done(s); else { s.own = true; s.at = at; clearTimeout(s.end); }
 }
 function done(s) {
   if (s !== cur() || s.spent) return;
   clearTimeout(s.end);
   if (now.loop && !s.own) {
     now.onRound?.();
-    if (now.onRound && !s.whole && s.len > 31000) { s.whole = true; plan(s, cut(s)); return; }
+    if (now.stay && !s.whole && s.len > 31000) { s.whole = true; plan(s, cut(s)); return; }
     s.sp.restart(); plan(s, 0); return;
   }
   s.spent = true;
@@ -117,6 +125,6 @@ export function hide() { clearTimeout(again); noteEl.textContent = ''; const s =
 export const fade = hide;
 document.addEventListener('visibilitychange', () => {
   const s = cur(); if (!s) return;
-  if (document.hidden) { if (s.begun) { s.spent = true; clearTimeout(s.end); s.sp.pause(); } }
-  else if (s.spent) show({ ...now, play: false });
+  if (document.hidden) { if (s.begun && !s.spent) { now.from = now.stay && !s.paused ? where(s) : 0; s.spent = true; clearTimeout(s.end); s.sp.pause(); } }
+  else if (s.spent) now.from ? play({ ...now }) : show({ ...now, play: false });
 });

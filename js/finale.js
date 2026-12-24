@@ -1,7 +1,7 @@
 // 마지막 장면: 달마다 고른 카드가 한 장씩 크게 나왔다가 제자리로 흩어지고, 올해의 한 곡이 앞으로 나오면 노래가 시작됩니다.
 // 스포티파이 약관이 노래에 장면 넘김을 맞추는 것을 막으므로, 카드는 노래가 나오기 전에만 움직입니다. 화면을 누르면 다음으로 넘어갑니다
 import { el, calm } from './util.js';
-const FOOT = 76, SOUND = 152, HEAD = 64, BACK = 850; // 아래 버튼 자리, 플레이어 높이, 위 글씨 자리, 마지막에 제자리로 돌아가는 시간
+const FOOT = 76, HEAD = 64, BACK = 850; // 아래 버튼 자리, 위 글씨 자리, 마지막에 제자리로 돌아가는 시간
 
 // table: 카드가 이미 제자리에 놓인 자리, big: 올해의 한 곡(없으면 null), slot: 플레이어 자리
 // name(i): i번째 카드를 고른 달, say(글): 달 이름 적기, swish(초): 카드 소리, sing(): 노래 틀기, done(ms): 다 끝남. 올해의 한 곡이 제자리로 돌아가는 데 ms가 걸립니다
@@ -15,7 +15,7 @@ export function finale({ table, big, slot, name, say, swish, sing, done }) {
   const move = (c, frames, o) => { if (still) return; const a = c.animate(frames, { fill: 'backwards', ...o }), end = () => runs.delete(a); runs.add(a); a.finished.then(end, end); };
   // 화면 가운데에 크게 띄운 모습. y: 카드 가운데의 높이
   const pose = (c, width, y, turn, zoom = 1) => `translate(${(W - c.offsetWidth) / 2}px,${y - c.offsetHeight / 2}px) rotate(${turn}deg) scale(${(width / c.offsetWidth * zoom).toFixed(4)})`;
-  const wide = W - 24, tall = star ? star.offsetHeight * wide / star.offsetWidth : 0, top = HEAD + Math.max(0, (H - HEAD - 24 - tall - 20 - SOUND) / 2);
+  const wide = W - 24, tall = star ? star.offsetHeight * wide / star.offsetWidth : 0, top = HEAD + Math.max(0, (H - HEAD - 24 - tall - 20 - slot.offsetHeight) / 2);
   slot.style.top = top + tall + 20 + 'px'; if (star) star.style.opacity = 0;
 
   function months() {
