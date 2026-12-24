@@ -20,7 +20,8 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `data/songs.json` | 곡 목록 |
+| `data/songs.json` | 올해 나온 곡 목록 |
+| `data/past.json` | 지난해까지 나온 곡 목록. 올해의 한 곡에서만 고를 수 있습니다 |
 | `data/members.json` | 기수(데뷔순)와 멤버 이름 |
 | `data/text.json` | 화면 문구 네 언어 |
 | `data/config.json` | 연도, 기준일, 소리를 가져올 곳(`sound`), 튜토리얼 카드(`first`, 아래 "곡 한 줄"과 같은 형식), 슬리브 소리 크기와 길이 |

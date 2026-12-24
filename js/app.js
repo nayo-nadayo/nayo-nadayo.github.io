@@ -8,7 +8,8 @@ import { arrange, openTree } from './tree.js';
 import { scatter, playOrder } from './board.js';
 
 const json = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); };
-const [cfg, songs, members, texts] = await Promise.all(['data/config.json', 'data/songs.json', 'data/members.json', 'data/text.json'].map(json));
+// songs.json은 올해 곡, past.json은 지난해까지 나온 곡입니다. 지난 곡은 올해의 한 곡에서만 고를 수 있습니다
+const [cfg, thisYear, past, members, texts] = await Promise.all(['data/config.json', 'data/songs.json', 'data/past.json', 'data/members.json', 'data/text.json'].map(json)), songs = [...thisYear, ...past];
 // 소리를 어디서 가져올지: config.json의 sound가 "spotify"면 스포티파이, 아니면 YouTube
 const SPOTIFY = cfg.sound === 'spotify', player = SPOTIFY ? spotify : youtube;
 if (SPOTIFY) { document.body.classList.add('spotify'); spotify.start(); }
@@ -152,12 +153,12 @@ function caption(at, song, withLink) {
   const a = el('a', '', t.listen); a.href = `https://www.youtube.com/watch?v=${song.id}`; a.target = '_blank'; a.rel = 'noopener';
   at.replaceChildren(el('b', '', song.title), el('span', '', singer(song)), ...(withLink ? [a] : []));
 }
-// 가사는 권리자 허락이 있어야 실을 수 있어서, 허락을 받고 싣는 가사 사이트(歌ネット)에서 제목을 찾은 화면으로 보냅니다. 새로 나온 곡부터 나옵니다.
+// 가사는 권리자 허락이 있어야 실을 수 있어서, 허락을 받고 싣는 가사 사이트(歌ネット)에서 제목을 찾은 화면으로 보냅니다. 올해 곡은 새로 나온 순서, 지난 곡은 인기 순서로 나옵니다.
 // 제목 속 ♡, ☆, ！ 같은 기호는 사이트마다 다르게 적으므로, 기호로 나눈 것 중 가장 긴 조각으로 찾습니다
 function lyrics(a, song) {
   const size = w => [...w].reduce((n, c) => n + (c > '~' ? 3 : 1), 0);
   const words = song.title.normalize('NFC').split(/ \(| \/ |[!?]|feat\.|[^\p{L}\p{N}\p{M}・\x20-\x7e]/u).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, ''));
-  a.href = `https://www.uta-net.com/search/?Aselect=2&Bselect=&Keyword=${encodeURIComponent(words.sort((x, y) => size(y) - size(x))[0])}&sort=6`;
+  a.href = `https://www.uta-net.com/search/?Aselect=2&Bselect=&Keyword=${encodeURIComponent(words.sort((x, y) => size(y) - size(x))[0])}&sort=${song.date < String(cfg.year) ? 4 : 6}`;
   a.textContent = t.lyrics; a.hidden = false;
 }
 // 스포티파이는 곡을 미리 올려 두므로 바로 틉니다. YouTube는 틀 때마다 광고가 붙을 수 있어 카드가 멈춘 뒤 잠깐 기다립니다
