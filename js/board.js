@@ -14,7 +14,7 @@ export function layout(count, big, seed, H, { tall = TALL, max = 46, fill = FILL
     at.forEach(c => { const t = Math.abs(c.r) * Math.PI / 180; c.a = (c.w + c.h * t) / 2; c.b = (c.h + c.w * t) / 2; });
     const free = (c, x, y) => { c.x = c.a + 2.5 + x * (95 - 2 * c.a); c.y = c.b + y * (H - 2 * c.b); }, order = [...at.keys()].sort((i, j) => scale(j) - scale(i));
     order.forEach((i, k) => { // 이미 놓은 카드에서 가장 먼 자리부터 고릅니다
-      if (!k) return free(at[i], .2 + rand() * .6, .25 + rand() * .5);
+      if (!k) return count < 3 ? free(at[i], .4 + rand() * .2, .4 + rand() * .2) : free(at[i], .2 + rand() * .6, .25 + rand() * .5);
       let best = -1, spot; for (let t = 0; t < 10; t++) {
         const x = rand(), y = rand(); free(at[i], x, y);
         const d = Math.min(...order.slice(0, k).map(j => Math.hypot(at[i].x - at[j].x, (at[i].y - at[j].y) * 1.4))); if (d > best) { best = d; spot = [x, y]; }
