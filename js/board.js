@@ -59,6 +59,13 @@ export function scatter(table, count, big, seed, pic, open, label, still) {
     return c;
   }));
 }
+// 지금 놓여 있는 카드들: 가운데 자리(x, y), 크기, 기울기(r), 기울인 채로 위아래로 차지하는 높이의 반(reach)
+export const places = table => [...table.querySelectorAll('.mini')].map(card => {
+  const m = new DOMMatrix(card.style.transform), w = card.offsetWidth, h = card.offsetHeight, r = Math.atan2(m.b, m.a);
+  return { card, w, h, r, x: m.e + w / 2, y: m.f + h / 2, reach: (Math.abs(Math.sin(r)) * w + Math.cos(r) * h) / 2 };
+});
+// 가장 위 카드의 위 끝과 가장 아래 카드의 아래 끝
+export const span = all => [Math.min(...all.map(p => p.y - p.reach)), Math.max(...all.map(p => p.y + p.reach))];
 export function playOrder(n, big, seed) {
   const rand = rng(seed ^ 0x5bd1e995), a = [...Array(n).keys()].filter(i => i !== big);
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }

@@ -5,8 +5,9 @@ import * as spotify from './spotify.js';
 import * as sound from './sound.js';
 import * as deck from './deck.js';
 import { arrange, openFinder, parent } from './finder.js';
-import { scatter, playOrder } from './board.js';
+import { scatter, playOrder, places, span } from './board.js';
 import { finale } from './finale.js';
+import { photo } from './photo.js';
 
 const json = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); };
 // songs.json은 올해 곡, past.json은 지난해까지 나온 곡입니다. 지난 곡은 올해의 한 곡에서만 고를 수 있습니다
@@ -321,9 +322,9 @@ function reel(h) {
 /* ---------- 흩뿌린 카드 ---------- */
 let view = null, relay = null;
 function board(h, mine, first) {
-  show('board'); view = h; $('viewer').hidden = $('sheet').hidden = $('end').hidden = true; $('month').textContent = ''; $('board').classList.remove('capture', 'opening');
+  show('board'); view = h; $('viewer').hidden = $('sheet').hidden = $('end').hidden = true; $('month').textContent = ''; $('board').classList.remove('capture', 'taking', 'opening', 'singing');
   const see = order => need(() => visit(() => watch(order), { close: shutViewer })), open = i => see([i]);
-  const lay = (still, sharp) => scatter($('table'), h.songs.length, h.big, h.seed, (i, small) => thumb(shot(h.songs[i], h.image[i]), small && !sharp), open, i => `${h.songs[i].title}, ${singer(h.songs[i])}`, still);
+  const lay = (still, sharp) => { scatter($('table'), h.songs.length, h.big, h.seed, (i, small) => thumb(shot(h.songs[i], h.image[i]), small && !sharp), open, i => `${h.songs[i].title}, ${singer(h.songs[i])}`, still); fit(); };
   lay(first, first); relay = () => lay(true); if (first) premiere(h);
   $('table').onclick = () => { if (mine && !$('board').classList.contains('capture')) { h.seed = state.seed = newSeed(); lay(); } };
   $('bPlay').onclick = () => see(playOrder(h.songs.length, h.big, h.seed));
@@ -336,23 +337,37 @@ function board(h, mine, first) {
   // 링크로 바로 들어온 사람은 소리와 비공식 안내를 먼저 봅니다
   function need(fn) { if (entered) return fn(); visit(() => intro(() => back(fn))); }
 }
-// 다 고른 다음 한 번만 나오는 마지막 장면. 올해의 한 곡이 앞으로 나오면 노래가 나오고, 노래가 끝나거나 화면을 누르면 카드가 모두 놓인 화면이 됩니다
+// 올해의 한 곡이 맨 아래 작은 플레이어에서 나오는 동안(singing)에는 버튼이 그 위로 올라가므로, 카드도 버튼에 걸리지 않게 한꺼번에 조금 물러납니다
+function fit() {
+  const b = $('board'), table = $('table'); if (!b.classList.contains('singing')) { table.style.transform = ''; return; }
+  const [y0, y1] = span(places(table)), top = parseFloat(getComputedStyle(b).paddingTop), room = $('icons').offsetTop - 16 - top, k = Math.min(1, room / (y1 - y0));
+  table.style.transform = `translateY(${(top + room / 2 - (y0 + y1) / 2 * k).toFixed(1)}px) scale(${k.toFixed(4)})`;
+}
+function quiet() { player.hide(); $('board').classList.remove('singing'); fit(); }
+// 다 고른 다음 한 번만 나오는 마지막 장면. 올해의 한 곡이 앞으로 나오면 노래가 나오고, 한 번 다 나오거나 화면을 누르면 카드가 모두 놓인 화면이 됩니다.
+// 노래는 그 뒤로도 작은 플레이어에서 이어집니다. 공유할 때도 끊기지 않고, 감상하기를 누르거나 다른 화면으로 가면 멈춥니다
 function premiere(h) {
-  const song = h.songs[h.big], slot = $('endSound'), again = relay, size = () => `${$('table').clientWidth} ${$('table').clientHeight}`, was = size();
-  $('endTitle').textContent = `This was my ${cfg.year}`; slot.replaceChildren(); $('end').hidden = false; $('board').classList.add('opening'); relay = null;
+  const song = h.songs[h.big], slot = $('endSound'), bar = $('bar'), again = relay, size = () => `${$('table').clientWidth} ${$('table').clientHeight}`, was = size();
+  $('endTitle').textContent = `This was my ${cfg.year}`; slot.replaceChildren(); $('end').hidden = false; $('board').classList.add('opening'); relay = null; let sung = false;
+  const sing = at => { sung = true; player.play({ song, at, loop: true, onRound: () => curtain?.settle() }); };
   curtain = finale({
     table: $('table'), big: h.big, slot,
     name(i) { const m = MONTHS.find(k => state.picks[k] === h.songs[i].id); return m ? monthName(m) : ''; },
     say(text) { $('month').textContent = text; if (text) $('month').animate?.([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 200); },
     swish: s => sound.sleeve(s, cfg.sleeveVolume),
-    sing() { if (song.spotify) return player.play({ song, at: slot, onEnd: () => curtain?.settle() }); caption(slot, song, true); settle = setTimeout(() => curtain?.settle(), 6000); }, // 소리가 없는 곡은 제목과 YouTube 링크를 잠깐 보여 줍니다
-    hush() { rest(); player.hide(); slot.replaceChildren(); },
-    done() { $('board').classList.remove('opening'); relay = again; if (size() !== was) relay(); },
+    sing() { if (song.spotify) return sing(slot); caption(slot, song, true); settle = setTimeout(() => curtain?.settle(), 6000); }, // 소리가 없는 곡은 제목과 YouTube 링크를 잠깐 보여 줍니다
+    done(ms) {
+      rest(); slot.replaceChildren(); $('board').classList.remove('opening'); relay = again;
+      if (song?.spotify && !sung) sing(bar); // 노래가 나오기 전에 눌러서 넘긴 경우
+      if (song?.spotify && player.move(bar, ms)) $('board').classList.add('singing'); else player.hide();
+      size() !== was ? relay() : fit();
+    },
   });
   if (song) player.prepare([song], slot);
 }
 const shutViewer = () => { $('viewer').hidden = true; player.hide(); };
 function watch(order) {
+  quiet();
   const v = $('viewer'), pic = $('viewPic'), link = $('viewLink'); let n = 0;
   // 여기서 소리가 안 나는 곡은 이어 듣기에서 건너뛰고, 그 카드만 눌렀을 때 YouTube로 안내합니다
   const all = order, loud = order.filter(i => !SPOTIFY || view.songs[i].spotify); if (loud.length) order = loud;
@@ -368,20 +383,36 @@ function watch(order) {
   v.onclick = e => { if (e.target === v) back(); };
   step();
 }
-let shutCapture = () => {};
+// 공유: 화면 속 카드를 이미지 한 장으로 만들어 크게 보여 주고, 저장하거나 링크와 함께 보냅니다.
+// 이미지를 만들지 못하는 브라우저에서는 버튼을 감추고 직접 캡처하게 한 다음, 화면을 누르면 링크를 공유합니다
+let shutCapture = () => {}, taken = null; // taken: 마지막으로 만든 이미지. 카드가 그대로면 다시 만들지 않습니다
 function capture(h) {
-  const b = $('board'), table = $('table'), click = table.onclick; b.classList.add('capture');
-  const touch = matchMedia('(pointer: coarse)').matches, url = shareUrl(h), text = `This was my ${cfg.year}`;
-  shutCapture = () => { $('sheet').hidden = true; b.classList.remove('capture'); table.onclick = click; table.removeEventListener('click', next, true); };
-  const next = e => { e.stopPropagation(); e.preventDefault(); table.removeEventListener('click', next, true); menu(); };
-  function menu() {
-    const item = (label, fn) => { const x = el('button', '', label); x.type = 'button'; x.onclick = fn; return x; };
+  const b = $('board'), table = $('table'), sheet = $('sheet'), click = table.onclick, touch = matchMedia('(pointer: coarse)').matches, url = shareUrl(h), text = `This was my ${cfg.year}`; let open = true;
+  shutCapture = () => { open = false; sheet.hidden = true; b.classList.remove('capture', 'taking'); table.onclick = click; table.removeEventListener('click', next, true); };
+  const link = (label, href) => { const x = el('a', '', label); x.href = href; return x; }, item = (label, fn) => { const x = el('button', '', label); x.type = 'button'; x.onclick = fn; return x; };
+  function choices(file) {
+    const send = file && navigator.canShare?.({ files: [file] }) ? { files: [file], text, url } : { text, url };
+    const x = link('X', `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`); x.target = '_blank'; x.rel = 'noopener';
     const copy = item(t.copy, async () => { try { await navigator.clipboard.writeText(url); copy.textContent = t.copied; } catch { prompt(t.copy, url); } });
-    const x = el('a', '', 'X'); x.target = '_blank'; x.rel = 'noopener'; x.href = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
-    $('sheet').replaceChildren(...(touch ? [x, ...(navigator.share ? [item(t.more, () => navigator.share({ text, url }).catch(() => {}))] : [])] : []), copy, item(t.close, () => back()));
-    $('sheet').hidden = false;
+    return [...(touch && navigator.share ? [item(t.more, () => navigator.share(send).catch(() => {}))] : []), ...(touch ? [x] : []), copy, item(t.close, () => back())];
   }
-  touch ? table.addEventListener('click', next, true) : menu();
+  async function take() {
+    const key = `${url} ${table.clientWidth} ${table.clientHeight}`; if (taken?.key === key) return taken;
+    const pic = await Promise.race([photo(table, h.songs.map((s, i) => shot(s, h.image[i])), `my-${cfg.year}.jpg`), new Promise((_, no) => setTimeout(no, 12000))]);
+    if (taken) URL.revokeObjectURL(taken.src); return taken = { ...pic, key, src: URL.createObjectURL(pic.file) };
+  }
+  async function present({ file, src, top }) {
+    const img = el('img'), save = link(t.save, src); save.download = file.name; img.src = src; img.alt = text; await img.decode();
+    if (!open) return; b.classList.remove('taking');
+    sheet.className = 'photo'; sheet.replaceChildren(img, el('div', 'choices', save, ...choices(file))); sheet.hidden = false;
+    if (calm() || !img.animate) return; // 화면에 놓여 있던 카드가 그대로 이미지로 줄어드는 모습
+    const from = table.getBoundingClientRect(), to = img.getBoundingClientRect(), k = from.width / table.clientWidth, transform = `translate(${from.left - to.left}px,${from.top + top * k - to.top}px) scale(${from.width / to.width})`;
+    img.animate([{ transformOrigin: '0 0', transform, borderColor: 'transparent' }, { transformOrigin: '0 0', transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,0,.1,1)' });
+  }
+  const menu = () => { sheet.className = ''; sheet.replaceChildren(...choices()); sheet.hidden = false; };
+  const next = e => { e.stopPropagation(); e.preventDefault(); table.removeEventListener('click', next, true); menu(); };
+  b.classList.add('taking');
+  take().then(present).catch(() => { if (!open) return; b.classList.remove('taking'); quiet(); b.classList.add('capture'); touch ? table.addEventListener('click', next, true) : menu(); });
 }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('board').hidden) relay?.(); }, 250); });
 

@@ -1,12 +1,12 @@
 // 마지막 장면: 달마다 고른 카드가 한 장씩 크게 나왔다가 제자리로 흩어지고, 올해의 한 곡이 앞으로 나오면 노래가 시작됩니다.
 // 스포티파이 약관이 노래에 장면 넘김을 맞추는 것을 막으므로, 카드는 노래가 나오기 전에만 움직입니다. 화면을 누르면 다음으로 넘어갑니다
 import { el, calm } from './util.js';
-const FOOT = 76, SOUND = 152, HEAD = 64; // 아래 버튼 자리, 플레이어 높이, 위 글씨 자리
+const FOOT = 76, SOUND = 152, HEAD = 64, BACK = 850; // 아래 버튼 자리, 플레이어 높이, 위 글씨 자리, 마지막에 제자리로 돌아가는 시간
 
 // table: 카드가 이미 제자리에 놓인 자리, big: 올해의 한 곡(없으면 null), slot: 플레이어 자리
-// name(i): i번째 카드를 고른 달, say(글): 달 이름 적기, swish(초): 카드 소리, sing(): 노래 틀기, hush(): 노래 끄기, done(): 다 끝남
+// name(i): i번째 카드를 고른 달, say(글): 달 이름 적기, swish(초): 카드 소리, sing(): 노래 틀기, done(ms): 다 끝남. 올해의 한 곡이 제자리로 돌아가는 데 ms가 걸립니다
 // settle()을 부르면 카드를 모두 제자리에 놓고, stop()을 부르면 하던 것을 그만둡니다
-export function finale({ table, big, slot, name, say, swish, sing, hush, done }) {
+export function finale({ table, big, slot, name, say, swish, sing, done }) {
   const root = table.parentElement, W = table.clientWidth, H = table.clientHeight, cards = [...table.children], star = cards[big] || null;
   const home = new Map(cards.map(c => [c, `${c.style.transform} scale(1)`])), veil = el('i', 'veil'), runs = new Set(), timers = new Set(), still = calm() || !table.animate;
   let act = 0, since = 0; // act: 1 달마다 한 장씩, 2 올해의 한 곡, 3 끝
@@ -42,13 +42,13 @@ export function finale({ table, big, slot, name, say, swish, sing, hush, done })
   }
   function settle() {
     if (act > 2) return; act = 3; clear(); root.removeEventListener('click', tap, true);
-    hush(); root.classList.remove('front');
+    root.classList.remove('front');
     if (star) {
       const from = star.style.transform, to = home.get(star); star.style.transform = to;
-      move(star, [{ transform: from }, { transform: to }], { duration: 850, easing: 'cubic-bezier(.5,0,.15,1)' });
-      later(900, () => { veil.remove(); star.style.zIndex = 2; });
+      move(star, [{ transform: from }, { transform: to }], { duration: BACK, easing: 'cubic-bezier(.5,0,.15,1)' });
+      later(BACK + 50, () => { veil.remove(); star.style.zIndex = 2; });
     }
-    done();
+    done(BACK);
   }
   const tap = e => {
     if (slot.contains(e.target)) return; e.stopPropagation(); e.preventDefault();

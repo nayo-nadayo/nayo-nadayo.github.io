@@ -1,6 +1,6 @@
 // 스포티파이 플레이어. 다음에 나올 곡을 미리 올려 두어서, 카드를 넘기면 바로 소리가 납니다.
 // 스포티파이 약관에 따라 플레이어를 가리거나 바꾸지 않고, 소리에 영상이나 장면 넘김을 맞추지 않으며, YouTube 재생과 섞지 않습니다.
-import { el } from './util.js';
+import { el, calm } from './util.js';
 const home = document.getElementById('phone'), noteEl = document.getElementById('note');
 const SIZE = 3; // 지금 곡 + 미리 올려 둔 두 곡
 // 곡마다 플레이어를 새로 만듭니다. 하나에 곡을 바꿔 끼우면 뒤로 가기를 눌렀을 때 앞 곡으로 돌아가 버립니다
@@ -18,6 +18,7 @@ export function start() {
 function place(box) {
   const p = home.getBoundingClientRect(), r = spot.getBoundingClientRect();
   Object.assign(box.style, { left: r.left - p.left + 'px', top: r.top - p.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  box.style.setProperty('--h', (r.height || 152) + 'px'); // 스포티파이 플레이어는 높이가 80px이면 한 줄짜리 작은 모양으로 바뀝니다
 }
 addEventListener('resize', () => { const s = cur(); if (s) place(s.box); });
 
@@ -62,8 +63,16 @@ function show(o) {
 }
 // 카드가 바뀌면 그 곡을 올려 둡니다. 소리는 play를 부를 때 납니다
 export function cue(song, at) { show({ song, at, play: false }); }
-// play({ song, at, loop, onStart, onEnd }). 다음으로 넘어갈 때는 onEnd가 true를 돌려줍니다. loop면 넘어가지 않고 되풀이합니다
+// play({ song, at, loop, onStart, onEnd, onRound }). 다음으로 넘어갈 때는 onEnd가 true를 돌려줍니다. loop면 넘어가지 않고 되풀이합니다.
+// onRound를 주면 되풀이할 때마다 부르고, 로그인해서 전곡을 듣는 사람에게는 끝까지 들려준 다음 되풀이합니다
 export function play(o) { const s = show({ ...o, play: true }); if (s?.ready) go(s); }
+// 소리를 끊지 않고 플레이어를 다른 자리로 옮깁니다. 옮길 플레이어가 없으면 false
+export function move(at, ms) {
+  const s = cur(); if (!s) return false;
+  const a = s.box.getBoundingClientRect(); now.at = spot = at; place(s.box); const b = s.box.getBoundingClientRect();
+  if (!calm()) s.box.animate?.([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.5,0,.15,1)' });
+  return true;
+}
 function go(s) {
   if (s.begun) { if (s.paused) s.sp.resume(); return; }
   s.sp.play();
@@ -78,9 +87,10 @@ function heard(s) {
 }
 // 스포티파이는 미리 듣기(15~29초)가 3분의 2쯤 지나면, 노래가 남아 있어도 가입 안내로 플레이어를 덮습니다. 그 직전에 다음으로 넘깁니다.
 // 듣는 사람이 직접 멈추면 그때 안내가 뜨므로, 그 뒤로 다시 튼 곡은 끝까지 들려줍니다
+const cut = s => Math.min(s.len || 15000, 30000) * .66 - 400;
 function plan(s, at) {
   clearTimeout(s.end);
-  const end = s.own ? (s.len || 30000) - 300 : Math.min(s.len || 15000, 30000) * .66 - 400;
+  const end = s.own || s.whole ? (s.len || 30000) - 300 : cut(s);
   s.end = setTimeout(() => done(s), Math.max(0, end - at));
 }
 function update(s, d) {
@@ -95,7 +105,11 @@ function update(s, d) {
 function done(s) {
   if (s !== cur() || s.spent) return;
   clearTimeout(s.end);
-  if (now.loop && !s.own) { s.sp.restart(); plan(s, 0); return; }
+  if (now.loop && !s.own) {
+    now.onRound?.();
+    if (now.onRound && !s.whole && s.len > 31000) { s.whole = true; plan(s, cut(s)); return; }
+    s.sp.restart(); plan(s, 0); return;
+  }
   s.spent = true;
   if (now.onEnd?.('end') !== true) setTimeout(() => { if (s === cur()) show({ ...now, play: false }); }, 230); // 넘어갈 곳이 없으면 처음 모습으로 되돌립니다
 }

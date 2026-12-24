@@ -112,7 +112,7 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 .links a { display: grid; place-items: center; padding: 0 12px; text-underline-offset: 3px; }
 .spot { position: absolute; z-index: 5; }
 .spot.off { visibility: hidden; pointer-events: none; }
-.spot iframe { display: block; width: 100%; border: 0; }
+.spot iframe { display: block; width: 100%; height: var(--h, 152px); border: 0; }
 
 /* 노래 찾기: 기수는 글자로 떠 있고, 멤버와 곡은 사진으로 펼쳐집니다 */
 #tree { position: relative; height: min(430px, 100dvh - 150px); overflow: hidden; }
@@ -149,7 +149,7 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 .mini .pic { min-height: 0; }
 
 /* 마지막 화면 */
-#table { position: absolute; inset: 0; isolation: isolate; z-index: 0; }
+#table { position: absolute; inset: 0; isolation: isolate; z-index: 0; transform-origin: 50% 0; transition: transform .85s cubic-bezier(.5,0,.15,1); }
 #viewer, #sheet { z-index: 3; }
 #table .mini { position: absolute; left: 0; top: 0; padding: 4px 4px 7px; }
 #table button.mini { cursor: pointer; }
@@ -168,12 +168,26 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 .front #endTitle { opacity: 1; translate: none; }
 #endSound { position: absolute; left: 12px; right: 12px; opacity: 0; }
 .front #endSound { opacity: 1; pointer-events: auto; transition: opacity .6s .5s; }
+/* 그 뒤로도 올해의 한 곡은 맨 아래 작은 플레이어에서 이어지고, 버튼은 그 위로 올라갑니다 */
+#board { --low: max(10px, env(safe-area-inset-bottom)); }
+#bar { position: absolute; left: 12px; right: 12px; bottom: var(--low); height: 80px; visibility: hidden; }
+.singing .icons { bottom: calc(var(--low) + 92px); transition-delay: .5s; }
 #hint { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: .9rem; opacity: 0; pointer-events: none; }
 .capture #hint { animation: hint 2.4s ease-out; }
 @keyframes hint { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 #viewer { position: absolute; inset: 0; background: var(--bg); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 12px; padding: 0 12px; }
 #sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); display: grid; }
-#sheet button, #sheet a { min-height: 50px; display: grid; place-items: center; text-decoration: none; }
+#sheet button, #sheet a { min-height: 50px; display: grid; place-items: center; text-align: center; text-decoration: none; }
+/* 공유할 이미지를 만드는 동안(taking)에는 다른 것을 누르지 못하게 하고, 다 되면 이미지를 크게 보여 줍니다 */
+.taking::after { content: ""; position: absolute; inset: 0; z-index: 4; }
+.taking #bShare { animation: wait 1s ease-in-out infinite alternate; }
+@keyframes wait { to { opacity: .25; } }
+#sheet.photo { top: 0; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 12px; padding-top: max(16px, env(safe-area-inset-top)); border: 0; border-radius: 0; background: var(--bg); }
+.singing #sheet.photo { bottom: calc(var(--low) + 80px); padding-bottom: 8px; }
+#sheet img { place-self: center; max-width: 100%; max-height: 100%; border: 1px solid var(--soft); z-index: 1; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.choices > * { flex: 1 1 40%; line-height: 1.25; }
+.choices > :last-child { flex-basis: 100%; color: var(--mute); }
 
 /* 플레이어는 하나뿐이고, 필요한 카드 자리로 옮겨 다닙니다. 위에 아무것도 얹지 않습니다. */
 #player { position: absolute; z-index: 5; background: #000; }
@@ -188,4 +202,4 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 /* 키가 작은 화면에서도 첫 카드가 한눈에 들어오게 글 사이를 좁히고, 아주 작으면 점을 뺍니다 */
 @media (max-height: 640px) { .listen.first #grab { padding: 14px 14px 10px; } .listen.first #count { margin-bottom: 9px; } #grab #howto { gap: 4px; } #lyrics { margin: -9px auto 0; } .word { min-height: 41px; } }
 @media (max-height: 590px) { .listen.first #grab { padding-bottom: 6px; } .listen.first #count, .solo #lyrics { display: none; } .listen #find { margin-bottom: 8px; } .words { gap: 0 4px; } .word { min-height: 37px; font-size: 1rem; } }
-@media (prefers-reduced-motion: reduce) { .demo, .word, #tree .face { animation: none; } #pic .scene { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .demo, .word, #tree .face { animation: none; } #pic .scene, #table { transition: none; } }
