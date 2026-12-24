@@ -36,11 +36,14 @@ function open(song) {
   });
   return s;
 }
-function close(s) {
+function close(s, later) { // later: 자리만 비워 두고, 새 플레이어에서 소리가 난 다음에 없앱니다
   s.gone = true; clearTimeout(s.end); slots.splice(slots.indexOf(s), 1);
+  if (later) { s.box.classList.add('off'); leftover.push(s); setTimeout(sweep, 8000); return; }
   try { s.sp?.destroy(); } catch { /* 이미 사라진 플레이어 */ }
   s.box.remove();
 }
+const leftover = [];
+function sweep() { for (const s of leftover.splice(0)) { try { s.sp?.destroy(); } catch { /* 이미 사라진 플레이어 */ } s.box.remove(); } }
 // 미리 올리기: 지금 곡이 나온 다음에 하나씩 올립니다
 function soon(ms = 1500) { clearTimeout(later); later = setTimeout(fill, ms); }
 function fill() {
@@ -58,7 +61,7 @@ function show(o) {
   clearTimeout(again); noteEl.textContent = '';
   const old = cur(); let s = old && now.song === o.song ? old : find(uri(o.song));
   const from = s && s === old && !s.spent && o.ms && s.box.getBoundingClientRect();
-  if (s?.spent) { close(s); s = null; }
+  if (s?.spent) { close(s, s.left); s = null; }
   now = { from: now?.song === o.song ? now.from : 0, ...o, uri: s?.uri || uri(o.song) }; spot = o.at; // from: 나갔다 와서 아직 다시 나오기 전이면, 이어서 틀 자리를 그대로 물려받습니다
   if (old && old !== s && !old.gone) close(old);
   if (!api) { if (o.play) again = setTimeout(() => { if (!api) noteEl.textContent = text.offlineSpotify; }, 10000); return null; }
@@ -91,7 +94,7 @@ function heard(s, d) {
   if (s !== cur() || s.begun || s.spent) return;
   if (away) return rest(s, true);
   if (s.uri.includes(':album:') && d?.playingURI?.startsWith('spotify:track:')) s.song.track ||= d.playingURI;
-  s.begun = performance.now(); now.play = true; clearTimeout(again); noteEl.textContent = ''; soon(300); plan(s, 0);
+  sweep(); s.begun = performance.now(); now.play = true; clearTimeout(again); noteEl.textContent = ''; soon(300); plan(s, 0);
   if (now.from) { s.sp.seek(now.from / 1000); now.from = 0; }
 }
 // 스포티파이는 미리 듣기(15~29초)가 3분의 2쯤 지나면, 노래가 남아 있어도 가입 안내로 플레이어를 덮습니다. 그 직전에 다음으로 넘깁니다.
@@ -132,8 +135,8 @@ export const fade = hide;
 // 앱이 페이지를 다 가리지 않으면 가려졌다는 신호도 오지 않아서, 링크를 누르는 순간에 바로 멈춥니다
 let away = document.hidden, back;
 // 멈추면 스포티파이의 가입 안내가 플레이어를 덮으므로 감춰 두고, 돌아왔을 때 새 플레이어로 바꿉니다.
-// 나가 있는 동안 플레이어를 없애 버리면, 돌아왔을 때 브라우저가 자동재생을 막습니다. 그래서 멈추기만 하고 남겨 둡니다
-function rest(s, resume) { now.resume = resume; s.spent = true; clearTimeout(s.end); s.sp.pause(); s.box.classList.add('off'); }
+// 페이지에 스포티파이 플레이어가 하나도 없는 순간이 생기면, 크롬은 화면을 눌렀던 일을 잊고 자동재생을 막습니다. 그래서 새 플레이어에서 소리가 날 때까지 멈춘 플레이어를 남겨 둡니다(left)
+function rest(s, resume) { now.resume = resume; s.spent = s.left = true; clearTimeout(s.end); s.sp.pause(); s.box.classList.add('off'); }
 function leave() {
   clearTimeout(back); if (away) return; away = true; clearTimeout(again);
   const s = cur(); if (!s?.begun || s.spent) return;
