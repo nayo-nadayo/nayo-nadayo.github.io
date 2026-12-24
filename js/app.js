@@ -52,8 +52,11 @@ function setLang(l) {
   $('cutoff').textContent = (SPOTIFY ? t.cutoffSongs : t.cutoff).replace('{date}', new Intl.DateTimeFormat(l, { dateStyle: 'long' }).format(new Date(cfg.cutoff + 'T00:00')));
   $('reelSkip').textContent = t.skip;
   $('volume').querySelector('input').setAttribute('aria-label', t.volume);
-  for (const [id, k] of [['bPlay', 'play'], ['bShare', 'share'], ['bNew', 'make'], ['grab', 'keep'], ['all', 'all']]) $(id).setAttribute('aria-label', t[k]);
+  for (const [id, k] of [['bPlay', 'play'], ['bShare', 'share'], ['grab', 'keep'], ['all', 'all']]) $(id).setAttribute('aria-label', t[k]);
+  nameNew();
 }
+// 마지막 화면의 + 버튼. 링크를 받은 사람(guest)에게는 자기 것도 만들 수 있다고 글씨로 보여 줍니다
+function nameNew() { const b = $('bNew'), guest = b.classList.contains('guest'); b.setAttribute('aria-label', guest ? t.mine : t.make); b.querySelector('span').textContent = guest ? t.mine : ''; }
 
 /* ---------- 고른 카드와 공유 주소 ---------- */
 // 고른 카드는 이 화면이 열려 있는 동안만 기억합니다. 다시 들어오면 처음부터 시작합니다.
@@ -344,6 +347,7 @@ function board(h, mine, first) {
   lay(first, first); relay = () => lay(true); if (first) premiere(h);
   $('table').onclick = () => { if (mine) { h.seed = state.seed = newSeed(); lay(); } };
   $('bPlay').onclick = () => { const all = playOrder(h.songs.length, h.big, h.seed), k = Math.max(0, all.indexOf(live)); see([...all.slice(k), ...all.slice(0, k)]); }; // 나오고 있는 노래부터 이어서
+  $('bNew').classList.toggle('guest', !mine); nameNew();
   $('bNew').onclick = () => {
     if (mine && !confirm(t.restart)) return;
     if (mine) state = { ...state, picks: {}, view: {}, image: {}, most: null, draft: null, at: 1, done: false };
@@ -407,12 +411,12 @@ function watch(order) {
   v.onclick = e => { if (e.target === v) back(); };
   step();
 }
-// 공유: 누르면 X의 글쓰기 화면이 바로 열리고, 글과 링크가 채워져 있습니다. X는 링크로 이미지를 받지 않아서,
+// 공유: 누르면 X의 글쓰기 화면이 바로 열리고, 링크가 들어가 있습니다. X는 링크로 이미지를 받지 않아서,
 // 놓인 카드를 찍은 이미지를 미리 만들어 두었다가 누를 때 휴대폰에 저장합니다. 이미지를 만들지 못하는 브라우저에서는 X만 엽니다
 const SAMSUNG = /SamsungBrowser/.test(navigator.userAgent) && /Android/.test(navigator.userAgent);
 let posting = '', taken = null, taking; // posting: 지금 카드로 X에 쓸 글의 주소, taken: 그 주소에 맞춰 만들어 둔 이미지
 function share(h) {
-  const a = $('bShare'), key = posting = `https://x.com/intent/tweet?text=${encodeURIComponent(`This was my ${cfg.year}`)}&url=${encodeURIComponent(shareUrl(h))}`;
+  const a = $('bShare'), key = posting = `https://x.com/intent/tweet?url=${encodeURIComponent(shareUrl(h))}`;
   // 삼성 인터넷은 https 링크로 다른 앱이 열리는 것을 기본으로 막아 둡니다. intent 링크로 적으면 X 앱이 바로 열리고, 앱이 없으면 웹의 글쓰기 화면으로 갑니다
   a.href = SAMSUNG ? `intent://${key.slice(8)}#Intent;scheme=https;package=com.twitter.android;S.browser_fallback_url=${encodeURIComponent(key)};end` : key; a.target = SAMSUNG ? '' : '_blank';
   clearTimeout(taking); if (IPHONE) return; // iPhone은 저장할지 묻는 창이 X를 가리고, 저장해도 사진첩에 들어가지 않습니다

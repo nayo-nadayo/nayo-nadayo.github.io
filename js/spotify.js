@@ -59,7 +59,7 @@ function show(o) {
   const old = cur(); let s = old && now.song === o.song ? old : find(uri(o.song));
   const from = s && s === old && !s.spent && o.ms && s.box.getBoundingClientRect();
   if (s?.spent) { close(s); s = null; }
-  now = { ...o, uri: s?.uri || uri(o.song) }; spot = o.at;
+  now = { from: now?.song === o.song ? now.from : 0, ...o, uri: s?.uri || uri(o.song) }; spot = o.at; // from: 나갔다 와서 아직 다시 나오기 전이면, 이어서 틀 자리를 그대로 물려받습니다
   if (old && old !== s && !old.gone) close(old);
   if (!api) { if (o.play) again = setTimeout(() => { if (!api) noteEl.textContent = text.offlineSpotify; }, 10000); return null; }
   s ||= open(o.song); place(s.box); s.box.classList.remove('off'); if (from) slide(s.box, from, o.ms);
@@ -77,8 +77,12 @@ export function cue(song, at) { show({ song, at, play: false }); }
 // stay: 마지막 화면의 노래. 다른 앱에 갔다 오면 멈춘 자리부터 이어서 틀고, 로그인해서 전곡을 듣는 사람에게는 끝까지 들려줍니다
 export function play(o) { const s = show({ ...o, play: true }); if (s?.ready) go(s); }
 // 소리를 끊지 않고 플레이어를 다른 자리로 옮깁니다. 멈춰 둔 노래는 멈춘 채로 옮깁니다. 옮길 플레이어가 없으면 false
-export function move(o) { return !!cur() && !!show({ ...now, ...o }); }
+export function move(o) {
+  if (away && now && !cur()) { now = { ...now, ...o }; spot = o.at || spot; return true; } // 나가 있는 동안에는 자리만 바꿔 둡니다
+  return !!cur() && !!show({ ...now, ...o });
+}
 function go(s) {
+  if (away) return; // 돌아오면 다시 부릅니다
   if (s.begun) { if (s.paused) s.sp.resume(); return; }
   s.sp.play();
   again = setTimeout(() => { // 아직 준비 중이었다면 한 번 더 누르고, 그래도 안 되면 알려 줍니다
@@ -123,8 +127,26 @@ function done(s) {
 }
 export function hide() { clearTimeout(again); noteEl.textContent = ''; const s = cur(); now = null; if (s) close(s); }
 export const fade = hide;
-document.addEventListener('visibilitychange', () => {
-  const s = cur(); if (!s) return;
-  if (document.hidden) { if (s.begun && !s.spent) { now.from = now.stay && !s.paused ? where(s) : 0; s.spent = true; clearTimeout(s.end); s.sp.pause(); } }
-  else if (s.spent) now.from ? play({ ...now }) : show({ ...now, play: false });
-});
+
+/* ---------- 나갔다 오기 ---------- */
+// X, YouTube 같은 다른 앱이나 탭으로 나가면 플레이어를 치워서 소리를 끊고, 돌아오면 다시 올립니다. 나가 있는 동안(away)에는 아무것도 틀지 않습니다.
+// 안드로이드에서는 링크를 누르면 새 탭이 잠깐 열렸다 닫힌 다음에 앱이 뜹니다. 그 사이에 페이지가 잠깐 다시 보이므로, 조금 기다려서 정말 돌아왔는지 봅니다.
+// 앱이 페이지를 다 가리지 않으면 가려졌다는 신호도 오지 않아서, 링크를 누르는 순간에 바로 끊습니다
+let away = document.hidden, back;
+function leave() {
+  clearTimeout(back); if (away) return; away = true;
+  const s = cur(); if (!s || s.spent || !(s.begun || now.play)) return;
+  clearTimeout(again); now.resume = now.stay && !s.paused; now.from = !now.resume ? 0 : s.begun ? where(s) : now.from; close(s);
+}
+function arrive(e) {
+  clearTimeout(back); if (!away) return;
+  const touched = e.type === 'pointerdown'; // 화면을 만졌으면 분명히 돌아온 것입니다
+  back = setTimeout(() => {
+    if (document.hidden || !touched && !document.hasFocus()) return;
+    away = false; if (!now) return; const s = cur();
+    if (!s) now.resume ? play({ ...now }) : show({ ...now, play: false }); else if (now.play && s.ready) go(s);
+  }, touched ? 0 : 700);
+}
+document.addEventListener('visibilitychange', e => document.hidden ? leave() : arrive(e));
+document.addEventListener('click', e => { if (e.target.closest?.('a[href]')) leave(); });
+for (const e of ['focus', 'pageshow', 'pointerdown']) addEventListener(e, arrive, true);

@@ -167,6 +167,8 @@ h1, h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 600; white-space: no
 .icons { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 18px; }
 .icons > * { width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); display: grid; place-items: center; }
 .icons svg { width: 20px; fill: none; stroke: var(--line); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icons > .guest { width: auto; padding: 0 18px; border-radius: 23px; white-space: nowrap; }
+.guest svg { display: none; }
 /* 마지막 장면: 다른 카드는 흐려지고 올해의 한 곡만 앞으로 나옵니다. 다 끝나면 버튼이 나타납니다 */
 .icons { transition: opacity .7s; }
 .opening .icons { opacity: 0; pointer-events: none; transition: none; }
