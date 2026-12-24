@@ -409,10 +409,13 @@ function watch(order) {
 }
 // 공유: 누르면 X의 글쓰기 화면이 바로 열리고, 글과 링크가 채워져 있습니다. X는 링크로 이미지를 받지 않아서,
 // 놓인 카드를 찍은 이미지를 미리 만들어 두었다가 누를 때 휴대폰에 저장합니다. 이미지를 만들지 못하는 브라우저에서는 X만 엽니다
-let posting = '', taken = null, taking; // posting: 지금 공유 버튼의 주소, taken: 그 주소에 맞춰 만들어 둔 이미지
+const SAMSUNG = /SamsungBrowser/.test(navigator.userAgent) && /Android/.test(navigator.userAgent);
+let posting = '', taken = null, taking; // posting: 지금 카드로 X에 쓸 글의 주소, taken: 그 주소에 맞춰 만들어 둔 이미지
 function share(h) {
-  const a = $('bShare'), key = `https://x.com/intent/post?text=${encodeURIComponent(`This was my ${cfg.year}`)}&url=${encodeURIComponent(shareUrl(h))}`;
-  a.href = posting = key; clearTimeout(taking); if (IPHONE) return; // iPhone은 저장할지 묻는 창이 X를 가리고, 저장해도 사진첩에 들어가지 않습니다
+  const a = $('bShare'), key = posting = `https://x.com/intent/tweet?text=${encodeURIComponent(`This was my ${cfg.year}`)}&url=${encodeURIComponent(shareUrl(h))}`;
+  // 삼성 인터넷은 https 링크로 다른 앱이 열리는 것을 기본으로 막아 둡니다. intent 링크로 적으면 X 앱이 바로 열리고, 앱이 없으면 웹의 글쓰기 화면으로 갑니다
+  a.href = SAMSUNG ? `intent://${key.slice(8)}#Intent;scheme=https;package=com.twitter.android;S.browser_fallback_url=${encodeURIComponent(key)};end` : key; a.target = SAMSUNG ? '' : '_blank';
+  clearTimeout(taking); if (IPHONE) return; // iPhone은 저장할지 묻는 창이 X를 가리고, 저장해도 사진첩에 들어가지 않습니다
   const take = async () => {
     if ($('board').hidden || $('board').classList.contains('opening') || posting !== key) return; // 마지막 장면이 끝나면 다시 부릅니다
     const pic = await photo($('table'), h.songs.map((s, i) => shot(s, h.image[i])), `my-${cfg.year}-${h.seed.toString(36)}.jpg`).catch(() => null);
