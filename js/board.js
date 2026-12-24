@@ -3,14 +3,14 @@ import { el, rng, calm } from './util.js';
 const BIG = 1.5, FILL = .46, TALL = .64; // 올해의 한 곡은 1.5배, 카드가 덮는 넓이, 카드의 세로/가로
 const GAPS = [11, 8, 5.5, 3.5, 2.4]; // 처음에는 넓게 벌려 고르게 퍼뜨린 다음, 남는 틈까지 좁힙니다
 
-// 화면 폭을 100으로 보고 자리를 정합니다. H: 높이
-export function layout(count, big, seed, H) {
-  const rand = rng(seed), scale = i => i === big || count < 2 ? BIG : 1, turn = i => (rand() * 2 - 1) * (scale(i) > 1 ? 3 : 5);
+// 화면 폭을 100으로 보고 자리를 정합니다. H: 높이, tall: 카드의 세로/가로, max: 가장 큰 폭, fill: 덮는 넓이
+export function layout(count, big, seed, H, { tall = TALL, max = 46, fill = FILL } = {}) {
+  const rand = rng(seed), scale = i => i === big ? BIG : 1, turn = i => (rand() * 2 - 1) * (scale(i) > 1 ? 3 : 5);
   const weight = Array.from({ length: count }, (_, i) => scale(i) ** 2).reduce((a, b) => a + b, 0);
-  let size = Math.min(46, Math.sqrt(FILL * 100 * H / (weight * TALL)));
+  let size = Math.min(max, Math.sqrt(fill * 100 * H / (weight * tall)));
   for (;; size *= .975) {
     // 기울인 카드의 귀퉁이까지 넉넉히 봅니다
-    const at = Array.from({ length: count }, (_, i) => ({ x: 0, y: 0, w: size * scale(i), h: size * scale(i) * TALL, r: turn(i) }));
+    const at = Array.from({ length: count }, (_, i) => ({ x: 0, y: 0, w: size * scale(i), h: size * scale(i) * tall, r: turn(i) }));
     at.forEach(c => { const t = Math.abs(c.r) * Math.PI / 180; c.a = (c.w + c.h * t) / 2; c.b = (c.h + c.w * t) / 2; });
     const free = (c, x, y) => { c.x = c.a + 2.5 + x * (95 - 2 * c.a); c.y = c.b + y * (H - 2 * c.b); }, order = [...at.keys()].sort((i, j) => scale(j) - scale(i));
     order.forEach((i, k) => { // 이미 놓은 카드에서 가장 먼 자리부터 고릅니다
@@ -50,7 +50,7 @@ function spread(at, gap, H, rounds) {
 // pic(i, 작은 그림이면 true): 카드에 넣을 그림
 export function scatter(table, count, big, seed, pic, open, label, still) {
   const w = table.clientWidth, top = parseFloat(getComputedStyle(table.parentElement).paddingTop), h = table.clientHeight - 76 - top, s = w / 100;
-  const H = Math.round(h / w * 10) * 10, at = layout(count, big, seed, H), oy = top + (h - H * s) / 2; // 주소창이 접히는 정도로는 자리가 바뀌지 않게 높이를 끊어서 봅니다
+  const H = Math.round(h / w * 10) * 10, at = layout(count, count < 2 ? 0 : big, seed, H), oy = top + (h - H * s) / 2; // 주소창이 접히는 정도로는 자리가 바뀌지 않게 높이를 끊어서 봅니다
   table.replaceChildren(...at.map((p, i) => {
     const cw = p.w * s, c = el('button', 'card mini', el('div', 'pic', pic(i, cw * (devicePixelRatio || 1) < 340))), to = `translate(${p.x * s - cw / 2}px,${oy + p.y * s - cw * TALL / 2}px) rotate(${p.r.toFixed(1)}deg)`;
     c.type = 'button'; c.setAttribute('aria-label', label(i)); c.style.width = cw + 'px'; c.style.zIndex = i === big ? 2 : 1; c.style.transform = to;

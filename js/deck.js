@@ -25,9 +25,10 @@ export async function turn(d) {
   await animate(card, [{ transform: T(-d * w, 0, -d * 7) }, { transform: 'none' }], 220, 'ease-out');
   dx = dy = 0; busy = false; on.settle?.();
 }
-export async function enter() {
+// 카드가 들어옵니다. rise면 옆이 아니라 아래 틈에서 올라옵니다
+export async function enter(rise) {
   busy = true;
-  await animate(card, [{ transform: T(view.offsetWidth, 0, 6) }, { transform: 'none' }], 300, 'ease-out');
+  await animate(card, [{ transform: rise ? T(0, view.offsetHeight) : T(view.offsetWidth, 0, 6) }, { transform: 'none' }], rise ? 620 : 300, rise ? 'cubic-bezier(.22,.8,.24,1)' : 'ease-out');
   busy = false; on.settle?.();
 }
 async function back() {
