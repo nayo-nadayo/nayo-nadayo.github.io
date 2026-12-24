@@ -153,7 +153,9 @@ function face({ song, title, sub, solo, find, ask, under, top }) {
 const put = ms => ({ keepMs: ms * 1000, beforeKeep() { rest(); player.fade(); if (!player.isMuted()) sound.sleeve(ms, cfg.sleeveVolume * volume / 100); } });
 // 스포티파이는 다음 카드가 올 때까지 소리를 끊지 않습니다. YouTube는 카드 위에 겹쳐 있어 바로 치웁니다
 const lift = () => { rest(); if (!SPOTIFY) player.hide(); };
+// 다음에 볼 만한 곡들의 그림과 플레이어를 미리 받아 둡니다. 앞에 적은 곡부터 받습니다
 const prepare = songs => { for (const s of songs) if (s) new Image().src = `https://i.ytimg.com/vi/${s.id}/hq720.jpg`; if (SPOTIFY) player.prepare(songs); };
+const after = (list, i, d, k) => Array.from({ length: Math.min(k, list.length - 1) }, (_, j) => list.at((i + d * (j + 1)) % list.length)); // i번째 카드에서 d쪽으로 넘기면 나올 k장
 const cue = song => { if (!SPOTIFY) return; caption($('sound'), song, true); song.spotify ? player.cue(song, $('sound')) : player.hide(); };
 // 스포티파이 주소가 없는 곡은 플레이어 자리에 제목을 적고 YouTube로 안내합니다
 function caption(at, song, withLink) {
@@ -206,7 +208,8 @@ function howto() {
   const draw = () => {
     const s = list[i]; videos = [...(s.videos || [s.id])];
     picture(s); wheel($('count'), n, i);
-    cue(s); prepare([n > 1 && list[(i + dir + n) % n], firstOf(1)]);
+    const jan = monthSongs(1), first = firstOf(1);
+    cue(s); prepare([...after(list, i, dir, 1), first, ...after(jan, jan.indexOf(first), 1, 3)]);
   };
   face({ song: list[i], solo: n < 2, title: guide, under: t.begin, top: VOLUME ? t.volume : t.phoneVolume });
   $('deck').classList.add('first'); $('volume').hidden = !VOLUME; draw();
@@ -246,7 +249,8 @@ function month(m, pick) { // pick: 펼친 화면에서 돌아올 때. { i: 몇 �
   const draw = () => {
     const s = list[i]; state.view[m] = s.id; met.add(s.id); $('all').hidden = n < 4 || !list.every(x => met.has(x.id));
     picture(s); $('name').textContent = s.title; $('who').textContent = singer(s); wheel($('count'), n, i);
-    lyrics($('lyrics'), s); cue(s); prepare([n > 1 && list[(i + dir + n) % n], firstOf(m + 1)]); // 플레이어 자리는 나머지가 다 놓인 뒤에 정해집니다
+    const [near, ...far] = after(list, i, dir, 4);
+    lyrics($('lyrics'), s); cue(s); prepare([near, firstOf(m + 1), ...far]); // 플레이어 자리는 나머지가 다 놓인 뒤에 정해집니다
   };
   const lay = () => {
     laid.add(m); let next = { i }; const from = $('card').parentElement.getBoundingClientRect(); // 카드 뭉치가 놓여 있던 자리

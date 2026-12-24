@@ -2,10 +2,10 @@
 // 스포티파이 약관에 따라 플레이어를 가리거나 바꾸지 않고, 소리에 영상이나 장면 넘김을 맞추지 않으며, YouTube 재생과 섞지 않습니다.
 import { el, calm } from './util.js';
 const home = document.getElementById('phone'), noteEl = document.getElementById('note');
-const SIZE = 3; // 지금 곡 + 미리 올려 둔 두 곡
+const SIZE = 6, LOADS = 3; // 지금 곡 + 미리 올려 둔 다섯 곡. 한꺼번에 여는 것은 셋까지입니다. 하나씩 여는 것보다 두 배 넘게 빠릅니다
 // 곡마다 플레이어를 새로 만듭니다. 하나에 곡을 바꿔 끼우면 뒤로 가기를 눌렀을 때 앞 곡으로 돌아가 버립니다
 const slots = [];
-let api, text = {}, now = null, spot = null, wanted = [], again, later;
+let api, text = {}, now = null, spot = null, wanted = [], again, later, cued = -1e4, quick = false; // cued: 마지막으로 카드가 바뀐 때, quick: 카드를 연달아 넘기는 중
 // 앨범 주소(album:)로 틀면 플레이어에 이전/다음 버튼이 나오는데, 한 곡짜리 앨범에서 누르면 같은 노래가 처음으로 돌아갑니다. 한 번 틀어서 곡 주소(track)를 알게 되면 그다음부터는 그 주소로 틉니다
 const uri = s => s.track || 'spotify:' + (s.spotify.includes(':') ? s.spotify : 'track:' + s.spotify);
 const find = u => slots.find(s => s.uri === u), cur = () => now && find(now.uri);
@@ -30,7 +30,7 @@ function open(song) {
   slots.push(s); home.append(box); if (spot) place(box);
   api.createController(box.firstChild, { uri: u, width: '100%', height: 152 }, c => {
     s.sp = c; if (s.gone) return c.destroy();
-    c.addListener('ready', () => { if (s.ready) return; s.ready = true; if (s === cur()) { if (now.play) go(s); soon(); } else fill(); });
+    c.addListener('ready', () => { if (s.ready) return; s.ready = true; if (s !== cur()) return fill(); if (now.play) go(s); if (!quick) soon(); });
     c.addListener('playback_started', e => heard(s, e?.data));
     c.addListener('playback_update', ({ data }) => update(s, data));
   });
@@ -44,16 +44,18 @@ function close(s, later) { // later: 자리만 비워 두고, 새 플레이어�
 }
 const leftover = [];
 function sweep() { for (const s of leftover.splice(0)) { try { s.sp?.destroy(); } catch { /* 이미 사라진 플레이어 */ } s.box.remove(); } }
-// 미리 올리기: 지금 곡이 나온 다음에 하나씩 올립니다
+// 미리 올리기: 카드가 멈추면 바로 이어서 올립니다. 그래야 카드를 막 넘겨도 플레이어가 먼저 준비됩니다.
+// 지금 곡이 아직 준비 중이면 그 곡이 나온 다음에 올립니다. 연달아 넘기는 중(quick)이면 곧 지나갈 곡이라 기다리지 않습니다
 function soon(ms = 1500) { clearTimeout(later); later = setTimeout(fill, ms); }
 function fill() {
-  if (!api || slots.some(s => !s.ready && performance.now() - s.born < 8000)) return;
-  const song = wanted.find(s => !find(uri(s))); if (song) open(song);
+  if (!api) return;
+  const loading = slots.filter(s => !s.ready && performance.now() - s.born < 8000).length;
+  for (const song of wanted.filter(s => !find(uri(s))).slice(0, Math.max(0, LOADS - loading))) open(song);
 }
 // at: 아직 아무 곡도 틀지 않았을 때, 곧 플레이어가 놓일 자리
 export function prepare(songs, at) {
   wanted = songs.filter(s => s?.spotify && s !== now?.song).slice(0, SIZE - 1); if (at) spot = at;
-  if (!cur() || cur().ready) soon(at ? 100 : undefined);
+  if (quick || !cur() || cur().ready) soon(at ? 100 : 250);
 }
 
 // 이미 나오고 있는 곡이면 그 플레이어를 그대로 옮겨 씁니다. 그래서 노래가 끊기거나 처음으로 돌아가지 않습니다
@@ -73,7 +75,7 @@ function slide(box, a, ms) {
   box.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.5,0,.15,1)' });
 }
 // 카드가 바뀌면 그 곡을 올려 둡니다. 소리는 play를 부를 때 납니다
-export function cue(song, at) { show({ song, at, play: false }); }
+export function cue(song, at) { const t = performance.now(); quick = t - cued < 1500; cued = t; show({ song, at, play: false }); }
 // play({ song, at, ms, from, loop, stay, onEnd, onRound })
 // ms: 나오던 곡을 옮길 때 움직이는 시간, from: 시작할 자리(1/1000초)
 // loop: 넘어가지 않고 되풀이합니다. 되풀이할 때마다 onRound를 부릅니다. 아니면 끝날 때 onEnd를 부르고, 다음으로 넘어가면 onEnd가 true를 돌려줍니다
@@ -126,7 +128,7 @@ function done(s) {
   s.spent = true;
   if (now.onEnd?.('end') !== true) setTimeout(() => { if (s === cur()) show({ ...now, play: false }); }, 230); // 넘어갈 곳이 없으면 처음 모습으로 되돌립니다
 }
-export function hide() { clearTimeout(again); noteEl.textContent = ''; const s = cur(); now = null; if (s) close(s); }
+export function hide() { clearTimeout(again); noteEl.textContent = ''; const s = cur(); now = null; quick = false; if (s) close(s); }
 export const fade = hide;
 
 /* ---------- 나갔다 오기 ---------- */
