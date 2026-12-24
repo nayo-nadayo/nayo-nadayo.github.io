@@ -2,12 +2,10 @@
 import { el, thumb, rng, calm } from './util.js';
 const GAP = 10, SIDE = 8, FOOT = 10; // 카드 사이의 틈, 카드 안쪽 좌우와 위아래 여백(테두리까지)
 
-// 카드가 가장 커지는 칸 수(c)를 찾습니다. w: 카드 폭, h: 높이, r: 줄 수
+// 몇 칸(c)으로 놓을지 정합니다. 카드가 가장 커지는 칸 수를 찾되, 크기가 비슷하면 칸을 늘려서 고르게 퍼뜨립니다. w: 카드 폭, h: 높이, r: 줄 수
 export function grid(n, W, H) {
-  let best = { w: 0 };
-  for (let c = 1; c <= 7; c++) {
-    const r = Math.ceil(n / c), w = Math.min(W / c - GAP, (H / r - GAP - FOOT) * 16 / 9 + SIDE, W * .44); if (w > best.w) best = { c, r, w };
-  }
+  const ways = [1, 2, 3, 4, 5, 6, 7].map(c => { const r = Math.ceil(n / c); return { c, r, w: Math.min(W / c - GAP, (H / r - GAP - FOOT) * 16 / 9 + SIDE, W * .44) }; });
+  const most = Math.max(...ways.map(k => k.w)), best = ways.reverse().find(k => k.w > most * .92);
   return { ...best, h: (best.w - SIDE) * 9 / 16 + FOOT };
 }
 // cards: [{ pic: 그림의 주소, name }], from: 카드들이 펼쳐지기 시작하는 자리(화면에서의 사각형), choose(순서, 카드): 눌렀을 때
