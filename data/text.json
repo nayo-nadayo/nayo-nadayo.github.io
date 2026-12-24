@@ -2,7 +2,7 @@
   "ko": {
     "sound": "소리가 나는 페이지예요", "unofficial": "비공식, 비영리 팬 사이트", "only": "미리듣기 되는 곡만", "onlyNote": "미리듣기 없는 {n}곡은 YouTube 링크로", "cutoff": "{date}까지 공개된 MV 기준",
     "sideways": "옆으로 밀면 다른 곡", "down": "아래로 밀면 고르기", "tap": "누르면 다른 이미지 선택", "begin": "카드를 밀어 넣으면 시작합니다", "volume": "음량을 맞춰 주세요", "phoneVolume": "휴대폰 음량을 맞춰 주세요",
-    "nextMonth": "다음 달로", "one": "올해의 단 한 곡", "find": "노래 찾기", "findOther": "다른 노래 찾기", "skip": "건너뛰기",
+    "nextMonth": "다음 달로", "ask": "당신이 올해 가장 좋아한 음악은 무엇인가요?", "find": "노래 찾기", "findOther": "다른 노래 찾기", "skip": "건너뛰기",
     "together": "다 함께", "unmute": "소리 켜기", "blocked": "이 영상은 여기서 재생할 수 없어요", "none": "고른 카드가 없어요",
     "capture": "화면을 캡처한 다음 눌러 주세요", "more": "다른 앱으로 공유", "copy": "링크 복사", "copied": "복사했습니다", "close": "닫기",
     "keep": "이 곡 고르기", "back": "이전 달", "up": "한 단계 위로", "play": "감상하기", "share": "공유하기", "make": "새로 만들기", "restart": "고른 카드를 지우고 처음부터 할까요?", "offline": "YouTube에 연결되지 않아요", "offlineSpotify": "스포티파이에 연결되지 않아요", "question": "올해 당신의 노래는 무엇이었나요?", "youtube": "YouTube에서 MV 보기", "lyrics": "가사 보기", "press": "재생 버튼을 눌러 주세요", "listen": "YouTube에서 듣기", "cutoffSongs": "{date}까지 나온 곡 기준"
@@ -10,7 +10,7 @@
   "ja": {
     "sound": "音が出るページです", "unofficial": "非公式・非営利のファンサイト", "only": "試聴できる曲だけ", "onlyNote": "試聴のない{n}曲はYouTubeリンク", "cutoff": "{date}までに公開されたMVが対象",
     "sideways": "横にスワイプで別の曲", "down": "下にスワイプで選ぶ", "tap": "タップで別の画像を選ぶ", "begin": "カードを差し込むと始まります", "volume": "音量を調整してください", "phoneVolume": "スマホの音量を調整してください",
-    "nextMonth": "次の月へ", "one": "今年のこの一曲", "find": "曲を探す", "findOther": "別の曲を探す", "skip": "スキップ",
+    "nextMonth": "次の月へ", "ask": "今年いちばん好きだった音楽は何ですか？", "find": "曲を探す", "findOther": "別の曲を探す", "skip": "スキップ",
     "together": "みんなで", "unmute": "音を出す", "blocked": "この動画はここでは再生できません", "none": "選んだカードがありません",
     "capture": "スクリーンショットを撮ってからタップ", "more": "ほかのアプリで共有", "copy": "リンクをコピー", "copied": "コピーしました", "close": "閉じる",
     "keep": "この曲を選ぶ", "back": "前の月", "up": "一つ上へ", "play": "再生する", "share": "共有する", "make": "新しく作る", "restart": "選んだカードを消して最初から始めますか？", "offline": "YouTubeに接続できません", "offlineSpotify": "Spotifyに接続できません", "question": "今年のあなたの一曲は？", "youtube": "YouTubeでMVを見る", "lyrics": "歌詞を見る", "press": "再生ボタンを押してください", "listen": "YouTubeで聴く", "cutoffSongs": "{date}までにリリースされた曲が対象"
@@ -18,7 +18,7 @@
   "en": {
     "sound": "This page plays sound", "unofficial": "Unofficial, non-profit fan site", "only": "Only songs with a preview", "onlyNote": "{n} more songs, with YouTube links", "cutoff": "MVs released up to {date}",
     "sideways": "Swipe sideways for another song", "down": "Swipe down to pick", "tap": "Tap to choose another image", "begin": "Slide the card in to start", "volume": "Set the volume", "phoneVolume": "Adjust your phone's volume",
-    "nextMonth": "Next month", "one": "Your one song of the year", "find": "Find a song", "findOther": "Find another song", "skip": "Skip",
+    "nextMonth": "Next month", "ask": "What music did you love most this year?", "find": "Find a song", "findOther": "Find another song", "skip": "Skip",
     "together": "Together", "unmute": "Turn sound on", "blocked": "This video can't be played here", "none": "You haven't picked any cards",
     "capture": "Take a screenshot, then tap", "more": "Share in another app", "copy": "Copy link", "copied": "Copied", "close": "Close",
     "keep": "Pick this song", "back": "Previous month", "up": "Up one level", "play": "Play", "share": "Share", "make": "Make a new one", "restart": "Clear your cards and start over?", "offline": "Can't connect to YouTube", "offlineSpotify": "Can't connect to Spotify", "question": "What was your song of the year?", "youtube": "Watch the MV on YouTube", "lyrics": "See the lyrics", "press": "Press the play button", "listen": "Listen on YouTube", "cutoffSongs": "Songs released up to {date}"
@@ -26,7 +26,7 @@
   "id": {
     "sound": "Halaman ini memutar suara", "unofficial": "Situs penggemar tidak resmi dan nirlaba", "only": "Hanya yang ada cuplikan", "onlyNote": "{n} lagu lain dengan tautan YouTube", "cutoff": "MV yang dirilis hingga {date}",
     "sideways": "Geser ke samping untuk lagu lain", "down": "Geser ke bawah untuk memilih", "tap": "Ketuk untuk memilih gambar lain", "begin": "Masukkan kartu untuk mulai", "volume": "Atur volumenya", "phoneVolume": "Atur volume ponselmu",
-    "nextMonth": "Bulan berikutnya", "one": "Satu lagu pilihanmu tahun ini", "find": "Cari lagu", "findOther": "Cari lagu lain", "skip": "Lewati",
+    "nextMonth": "Bulan berikutnya", "ask": "Musik apa yang paling kamu suka tahun ini?", "find": "Cari lagu", "findOther": "Cari lagu lain", "skip": "Lewati",
     "together": "Bersama", "unmute": "Nyalakan suara", "blocked": "Video ini tidak bisa diputar di sini", "none": "Belum ada kartu yang dipilih",
     "capture": "Ambil tangkapan layar, lalu ketuk", "more": "Bagikan lewat aplikasi lain", "copy": "Salin tautan", "copied": "Tersalin", "close": "Tutup",
     "keep": "Pilih lagu ini", "back": "Bulan sebelumnya", "up": "Naik satu tingkat", "play": "Putar", "share": "Bagikan", "make": "Buat baru", "restart": "Hapus kartumu dan mulai dari awal?", "offline": "Tidak dapat terhubung ke YouTube", "offlineSpotify": "Tidak dapat terhubung ke Spotify", "question": "Apa lagumu tahun ini?", "youtube": "Tonton MV di YouTube", "lyrics": "Lihat lirik", "press": "Tekan tombol putar", "listen": "Dengarkan di YouTube", "cutoffSongs": "Lagu yang dirilis hingga {date}"

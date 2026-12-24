@@ -6,6 +6,7 @@ import * as sound from './sound.js';
 import * as deck from './deck.js';
 import { arrange, openFinder, parent } from './finder.js';
 import { scatter, playOrder } from './board.js';
+import { finale } from './finale.js';
 
 const json = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); };
 // songs.json은 올해 곡, past.json은 지난해까지 나온 곡입니다. 지난 곡은 올해의 한 곡에서만 고를 수 있습니다
@@ -79,8 +80,9 @@ function readShared() {
 /* ---------- 화면 전환 ---------- */
 let settle, warm; // settle: 카드가 멈춘 뒤 노래 틀기, warm: 장면 미리 받기
 const rest = () => { clearTimeout(settle); clearTimeout(warm); };
+let curtain = null; // 마지막 장면이 나오는 동안만 있습니다
 function show(id) {
-  rest(); player.hide();
+  curtain?.stop(); curtain = null; rest(); player.hide();
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
 }
 // 화면이 바뀔 때마다 방문 기록을 남깁니다. 휴대폰의 뒤로 가기를 누르면 바로 앞 화면으로 갑니다.
@@ -131,15 +133,16 @@ function route() {
 }
 
 /* ---------- 카드 화면 공통 ---------- */
-function face({ song, title, sub, solo, find, under, top }) {
+function face({ song, title, sub, solo, find, ask, under, top }) {
   show('deck'); closeTree(); $('volume').hidden = true; $('deck').classList.remove('first');
   $('deck').classList.toggle('solo', !!solo); $('deck').classList.toggle('listen', SPOTIFY && !!song);
   $('card').classList.toggle('blank', !song); $('card').classList.remove('demo');
   $('pic').replaceChildren(); if (song) picture(song);
   $('name').replaceChildren(title ?? ''); $('who').textContent = sub ?? ''; $('count').replaceChildren();
   $('find').hidden = !find; $('find').textContent = find ?? ''; $('lyrics').hidden = true;
+  $('ask').hidden = !ask; $('ask').textContent = ask ?? ''; $('deck').classList.toggle('ask', !!ask);
   $('under').textContent = under ?? ''; $('top').textContent = top ?? ''; $('top').title = ''; $('top').classList.remove('prev');
-  $('grab').style.minHeight = find && !SPOTIFY ? '96px' : '';
+  $('grab').style.minHeight = find && !ask && !SPOTIFY ? '96px' : '';
 }
 const put = ms => ({ keepMs: ms * 1000, beforeKeep() { rest(); player.fade(); if (!player.isMuted()) sound.sleeve(ms, cfg.sleeveVolume * volume / 100); } });
 // 스포티파이는 다음 카드가 올 때까지 소리를 끊지 않습니다. YouTube는 카드 위에 겹쳐 있어 바로 치웁니다
@@ -257,7 +260,7 @@ function most() {
   state.at = 13;
   let song = state.draft || byId.get(state.most) || null;
   const draw = () => {
-    face({ song, solo: true, title: song ? song.title : t.one, sub: song && singer(song), find: song ? t.findOther : t.find, under: t.skip, top: t.question });
+    face({ song, solo: true, title: song?.title, sub: song && singer(song), find: song ? t.findOther : t.find, ask: song ? null : t.ask, under: t.skip, top: t.question });
     if (song) { lyrics($('lyrics'), song); cue(song); }
     deck.setHandlers({
       ...put(cfg.sleeveSecondsMost), lift, canKeep: () => !!song, empty: open, settle: () => { if (song) { warmUp(song); previewLater(song); } }, tapCard: () => !song ? open() : SPOTIFY ? flip(song) : preview(song),
@@ -291,11 +294,11 @@ function finish() {
   const h = hand();
   if (!h.songs.length) { step(() => month(1)); toast(t.none); return; }
   state.done = true; h.seed = state.seed = newSeed();
-  visit(SPOTIFY ? () => board(h, true) : () => reel(h)); // 스포티파이 약관상 소리에 카드 넘김을 맞출 수 없어 하이라이트는 뺍니다
+  let first = true; visit(SPOTIFY ? () => { board(h, true, first); first = false; } : () => reel(h)); // 뒤로 가기로 돌아왔을 때는 마지막 장면을 되풀이하지 않습니다
 }
 function toast(msg) { $('note').textContent = msg; setTimeout(() => { if ($('note').textContent === msg) $('note').textContent = ''; }, 2500); }
 
-/* ---------- 하이라이트 ---------- */
+/* ---------- 하이라이트 (YouTube로 들려줄 때) ---------- */
 function reel(h) {
   show('reel');
   const song = h.songs[h.big ?? h.songs.length - 1], strip = $('strip'); let over = false, run, wait;
@@ -317,11 +320,11 @@ function reel(h) {
 
 /* ---------- 흩뿌린 카드 ---------- */
 let view = null, relay = null;
-function board(h, mine) {
-  show('board'); view = h; $('viewer').hidden = $('sheet').hidden = true; $('board').classList.remove('capture');
+function board(h, mine, first) {
+  show('board'); view = h; $('viewer').hidden = $('sheet').hidden = $('end').hidden = true; $('month').textContent = ''; $('board').classList.remove('capture', 'opening');
   const see = order => need(() => visit(() => watch(order), { close: shutViewer })), open = i => see([i]);
-  const lay = still => scatter($('table'), h.songs.length, h.big, h.seed, (i, small) => thumb(shot(h.songs[i], h.image[i]), small), open, i => `${h.songs[i].title}, ${singer(h.songs[i])}`, still);
-  lay(); relay = () => lay(true);
+  const lay = (still, sharp) => scatter($('table'), h.songs.length, h.big, h.seed, (i, small) => thumb(shot(h.songs[i], h.image[i]), small && !sharp), open, i => `${h.songs[i].title}, ${singer(h.songs[i])}`, still);
+  lay(first, first); relay = () => lay(true); if (first) premiere(h);
   $('table').onclick = () => { if (mine && !$('board').classList.contains('capture')) { h.seed = state.seed = newSeed(); lay(); } };
   $('bPlay').onclick = () => see(playOrder(h.songs.length, h.big, h.seed));
   $('bShare').onclick = () => visit(() => capture(h), { close: () => shutCapture() });
@@ -332,6 +335,21 @@ function board(h, mine) {
   };
   // 링크로 바로 들어온 사람은 소리와 비공식 안내를 먼저 봅니다
   function need(fn) { if (entered) return fn(); visit(() => intro(() => back(fn))); }
+}
+// 다 고른 다음 한 번만 나오는 마지막 장면. 올해의 한 곡이 앞으로 나오면 노래가 나오고, 노래가 끝나거나 화면을 누르면 카드가 모두 놓인 화면이 됩니다
+function premiere(h) {
+  const song = h.songs[h.big], slot = $('endSound'), again = relay, size = () => `${$('table').clientWidth} ${$('table').clientHeight}`, was = size();
+  $('endTitle').textContent = `This was my ${cfg.year}`; slot.replaceChildren(); $('end').hidden = false; $('board').classList.add('opening'); relay = null;
+  curtain = finale({
+    table: $('table'), big: h.big, slot,
+    name(i) { const m = MONTHS.find(k => state.picks[k] === h.songs[i].id); return m ? monthName(m) : ''; },
+    say(text) { $('month').textContent = text; if (text) $('month').animate?.([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 200); },
+    swish: s => sound.sleeve(s, cfg.sleeveVolume),
+    sing() { if (song.spotify) return player.play({ song, at: slot, onEnd: () => curtain?.settle() }); caption(slot, song, true); settle = setTimeout(() => curtain?.settle(), 6000); }, // 소리가 없는 곡은 제목과 YouTube 링크를 잠깐 보여 줍니다
+    hush() { rest(); player.hide(); slot.replaceChildren(); },
+    done() { $('board').classList.remove('opening'); relay = again; if (size() !== was) relay(); },
+  });
+  if (song) player.prepare([song], slot);
 }
 const shutViewer = () => { $('viewer').hidden = true; player.hide(); };
 function watch(order) {

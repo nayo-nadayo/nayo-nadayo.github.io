@@ -44,9 +44,10 @@ function fill() {
   if (!api || slots.some(s => !s.ready && performance.now() - s.born < 8000)) return;
   const u = wanted.find(u => !find(u)); if (u) open(u);
 }
-export function prepare(songs) {
-  wanted = songs.filter(s => s?.spotify).map(uri).filter(u => u !== now?.uri).slice(0, SIZE - 1);
-  if (!cur() || cur().ready) soon();
+// at: 아직 아무 곡도 틀지 않았을 때, 곧 플레이어가 놓일 자리
+export function prepare(songs, at) {
+  wanted = songs.filter(s => s?.spotify).map(uri).filter(u => u !== now?.uri).slice(0, SIZE - 1); if (at) spot = at;
+  if (!cur() || cur().ready) soon(at ? 100 : undefined);
 }
 
 function show(o) {
