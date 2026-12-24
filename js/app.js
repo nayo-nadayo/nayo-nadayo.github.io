@@ -4,7 +4,7 @@ import * as youtube from './player.js';
 import * as spotify from './spotify.js';
 import * as sound from './sound.js';
 import * as deck from './deck.js';
-import { arrange, openTree } from './tree.js';
+import { arrange, openFinder, parent } from './finder.js';
 import { scatter, playOrder } from './board.js';
 
 const json = async p => { const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); };
@@ -95,7 +95,7 @@ function visit(fn, { close, replace, url = '' } = {}) {
   fn();
 }
 const step = fn => visit(fn, { replace: true });
-function back(after) { if (leaving) return; leaving = true; then = after || null; setTimeout(() => { leaving = false; }, 400); history.back(); }
+function back(after, n = 1) { if (leaving) return; leaving = true; then = after || null; setTimeout(() => { leaving = false; }, 400); history.go(-n); }
 addEventListener('popstate', e => {
   leaving = false; const from = pos, f = then; then = null;
   if (e.state?.key !== KEY) { pos = trail.length; return visit(start, { replace: true }); } // 주소를 직접 바꿨거나 새로 고친 경우
@@ -236,7 +236,7 @@ function month(m) {
   const draw = () => {
     const s = list[i]; state.view[m] = s.id;
     picture(s); $('name').textContent = s.title; $('who').textContent = singer(s); wheel($('count'), n, i);
-    cue(s); lyrics($('lyrics'), s); prepare([n > 1 && list[(i + dir + n) % n], firstOf(m + 1)]);
+    lyrics($('lyrics'), s); cue(s); prepare([n > 1 && list[(i + dir + n) % n], firstOf(m + 1)]); // 플레이어 자리는 나머지가 다 놓인 뒤에 정해집니다
   };
   // 노래가 끝나면 다음 카드로 넘어갑니다. 넘어온 카드가 소리 없는 곡이면 잠깐 보여 주고 또 넘어갑니다
   const next = SPOTIFY && n > 1 ? () => deck.idle() && (deck.turn(-1), auto = true) : undefined;
@@ -253,30 +253,38 @@ function month(m) {
 }
 
 /* ---------- 올해의 한 곡 ---------- */
+let rise = false; // 방금 찾기 화면에서 곡을 골랐으면 카드가 아래 틈에서 올라옵니다
 function most() {
   state.at = 13;
   let song = state.draft || byId.get(state.most) || null;
   const draw = () => {
     face({ song, solo: true, title: song ? song.title : t.one, sub: song && singer(song), find: song ? t.findOther : t.find, under: t.skip, top: t.question });
-    if (song) { cue(song); lyrics($('lyrics'), song); }
+    if (song) { lyrics($('lyrics'), song); cue(song); }
     deck.setHandlers({
       ...put(cfg.sleeveSecondsMost), lift, canKeep: () => !!song, empty: open, settle: () => { if (song) { warmUp(song); previewLater(song); } }, tapCard: () => !song ? open() : SPOTIFY ? flip(song) : preview(song),
       keep() { state.most = song.id; finish(); },
     });
     $('find').onclick = open; backTo(13);
     $('under').onclick = () => { state.most = state.draft = null; finish(); };
-    if (song) deck.enter();
+    if (song) deck.enter(rise); rise = false;
   };
-  const open = () => visit(find, { close() { song = state.draft || song; draw(); } });
-  function find() {
-    lift(); if (SPOTIFY) { player.hide(); $('deck').classList.remove('listen'); }
-    $('stage').hidden = $('lyrics').hidden = true; $('tree').hidden = false; $('under').textContent = t.close; $('under').onclick = () => back();
-    openTree($('tree'), tree, {
-      gen: g => nameOf(g.name), member: memberName, together: t.together, all: members.all[lang],
-      others: (s, me) => s.credit || (me && s.by?.length > 1 ? s.by.filter(x => x !== me).map(memberName).join(', ') : ''),
-    }, s => { state.draft = s; back(); }, lastTree);
-  }
-  $('deck').onclick = e => { if (!$('tree').hidden && e.target === $('deck')) back(); };
+  // 찾기 화면: 멤버, 곡으로 들어갈 때마다 기록을 남겨서, 휴대폰의 뒤로 가기도 한 단계씩 올라갑니다
+  const open = () => {
+    const base = pos, shut = () => back(null, pos - base); let finder;
+    visit(() => {
+      lift(); if (SPOTIFY) { player.hide(); $('deck').classList.remove('listen'); }
+      $('stage').hidden = $('lyrics').hidden = true; $('tree').hidden = false; $('under').textContent = t.close; $('under').onclick = shut;
+      $('deck').onclick = e => { if (!$('tree').hidden && e.target === $('deck')) shut(); };
+      finder = openFinder($('tree'), tree, {
+        gen: g => nameOf(g.name), member: memberName, together: t.together, all: members.all[lang], back: t.up, picture: s => shot(s, state.image[s.id]),
+        others: (s, me) => s.credit || (me && s.by?.length > 1 ? s.by.filter(x => x !== me).map(memberName).join(', ') : ''),
+      }, {
+        down: (path, from) => { if (!leaving) visit(() => finder.go(path, from), { close: () => finder.go(parent(path)) }); },
+        up: () => pos - base > 1 ? back() : finder.go(parent(finder.path)),
+        choose(s) { if (leaving) return; state.draft = s; rise = true; setTimeout(shut, 150); },
+      }, lastTree);
+    }, { close() { song = state.draft || song; draw(); } });
+  };
   draw();
 }
 function closeTree() { $('tree').hidden = true; $('stage').hidden = false; }
