@@ -14,14 +14,13 @@ const [cfg, thisYear, past, members, texts] = await Promise.all(['data/config.js
 const SPOTIFY = cfg.sound === 'spotify', player = SPOTIFY ? spotify : youtube;
 if (SPOTIFY) { document.body.classList.add('spotify'); spotify.start(); }
 const byId = new Map(songs.map(s => [s.id, s]));
-// 스포티파이에 미리 듣기가 없는 곡(noPreview)은 처음에는 뺍니다. 첫 화면에서 "미리듣기 되는 곡만"을 끄면 소리 대신 YouTube 링크와 함께 나옵니다
-const released = songs.filter(s => s.date <= cfg.cutoff), noPreview = SPOTIFY ? released.filter(s => !s.spotify).length : 0, lastTree = {};
-let usable, tree;
-function include(all) {
-  usable = all || !noPreview ? released : released.filter(s => s.spotify); tree = arrange(usable, members);
-  for (const k in lastTree) delete lastTree[k]; // 찾기 화면에서 열어 둔 자리는 목록이 바뀌면 잊습니다
-}
+// 스포티파이에 미리 듣기가 없는 올해 곡(noPreview)은 월별 카드에서 처음에는 뺍니다. 첫 화면에서 "미리듣기 되는 곡만"을 끄면 소리 대신 YouTube 링크와 함께 나옵니다
+const released = thisYear.filter(s => s.date <= cfg.cutoff), noPreview = SPOTIFY ? released.filter(s => !s.spotify).length : 0;
+let usable;
+function include(all) { usable = all || !noPreview ? released : released.filter(s => s.spotify); }
 include(false);
+// 올해의 한 곡은 지난 곡까지, 소리가 없는 곡도 모두 보여 줍니다. lastTree는 찾기 화면에서 마지막으로 열어 둔 자리입니다
+const tree = arrange([...released, ...past], members), lastTree = {};
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const monthSongs = m => usable.filter(s => s.date.startsWith(`${cfg.year}-${String(m).padStart(2, '0')}`)).sort((a, b) => a.date.localeCompare(b.date));
 // 미리 듣기 구간. "1:05"처럼 적어도 됩니다. 순서: start, 가장 많이 다시 본 지점(peak)의 몇 초 앞, 기본값
