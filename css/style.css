@@ -19,7 +19,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--line); outline-offset: 2px; }
 
-#phone { position: relative; width: 100%; max-width: 430px; height: 100dvh; min-height: 520px; margin: 0 auto; overflow: hidden; }
+#phone { position: relative; width: 100%; max-width: 430px; height: 100dvh; min-height: 520px; margin: 0 auto; overflow: hidden; overflow: clip; } /* clip: 화면 밖에 있는 카드를 따라 화면이 밀려 올라가지 않게 합니다 */
 .screen { position: absolute; inset: 0; padding: max(18px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
 .box { margin: auto 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .small { align-self: center; min-height: 44px; padding: 0 18px; font-size: .82rem; color: var(--mute); }
