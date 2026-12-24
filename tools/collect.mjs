@@ -1,53 +1,31 @@
-// 임시: 홀로라이브 공식 사이트에서 2025년까지 나온 음원과 공식 MV 목록을 모읍니다. 사이트마다 한 번에 한 쪽씩, 사이를 두고 읽습니다. 다 모으면 지웁니다
-const YEAR = 2026, B = 'https://hololive.hololivepro.com', UA = { 'user-agent': 'nayo-nadayo fan project (non-profit; github.com/nayo-nadayo)', 'accept-language': 'ja' };
-const wait = ms => new Promise(r => setTimeout(r, ms));
-async function get(u) {
-  for (let i = 0; i < 4; i++) {
-    await wait(i ? 4000 * i : 550);
-    try { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }); if (r.ok) return await r.text(); if (r.status === 404) return ''; console.log(`@@WARN ${r.status} ${u}`); } catch (e) { console.log(`@@WARN ${e.name} ${u}`); }
+// 임시: 앞에서 읽지 못한 공식 듣기 링크 페이지만 천천히 한 번씩 읽습니다. 주소만 남기고, 거절하는 곳은 바로 그만 읽습니다. 끝나면 지웁니다
+const LIST = [["520", "https://cover.lnk.to/YRdThp"], ["still-still-stellar", "https://suisei.streamlink.to/sss"], ["gate-open-start", "https://reine.fanlink.tv/start"], ["gimme%e5%90%9f%e5%91%b3virtua%e3%82%8b%e6%9c%80%e9%ab%98star", "https://linkco.re/bVFH7NPD"], ["514", "https://cover.lnk.to/Ppbigk"], ["%e8%87%aa%e5%88%86%e5%8b%9d%e6%89%8bdazzling-%e3%83%90%e3%82%a4%e3%83%90%e3%82%a4%e3%83%ac%e3%82%a4%e3%83%8b%e3%83%bc", "https://suisei.streamlink.to/dazzling"], ["everlasting-soul", "https://watame.fanlink.tv/everlastingsoul"], ["518", "https://cover.lnk.to/ZdRVEP"], ["howling", "https://mio.streamlink.to/howling"], ["chocolove", "https://choco.fanlink.tv/chocolove"], ["517", "https://cover.lnk.to/ofS5wx"], ["mayday%e3%80%81mayday", "https://watame.streamlink.to/mayday"], ["%e8%8a%b1%e6%9c%88%e3%83%8e%e5%a4%a2", "https://miko.fanlink.tv/kagetsu"], ["513", "https://cover.lnk.to/mhQLJx"], ["%e7%89%b9%e8%80%85%e7%94%9f%e5%ad%98%e3%83%af%e3%83%b3%e3%83%80%e3%83%a9%e3%83%80%e3%83%bc%ef%bc%81%ef%bc%81", "https://kanata.streamlink.to/Wonder-la-der"], ["%e3%82%a8%e3%83%b4%e3%82%a1%e3%83%bc%e3%83%96%e3%83%ab%e3%83%bc", "https://polka.fanlink.tv/everblue"], ["511", "https://cover.lnk.to/AeV06H"], ["%e3%83%a1%e3%82%a4%e3%82%b8%e3%83%bb%e3%82%aa%e3%83%96%e3%83%bb%e3%83%b4%e3%82%a1%e3%82%a4%e3%82%aa%e3%83%ac%e3%83%83%e3%83%88", "https://shion.streamlink.to/MOV"], ["blue-clapper", "https://hip.fanlink.tv/bc"], ["367", "https://cover.lnk.to/Tear-Gazer"], ["lioness-pride", "https://botan.streamlink.to/LionessPride"], ["next-color-planet", "https://suiseihoshimachi.fanlink.tv/NEXTCOLORPLANET"], ["358", "https://cover.lnk.to/NobodysChristmas"], ["%e3%83%a2%e3%83%a2%e3%83%8e%e3%83%8d", "https://nene.streamlink.to/momonone"], ["369", "https://cover.lnk.to/KyouenSolidarity"], ["unison", "https://marine.streamlink.to/unison"], ["366", "https://cover.lnk.to/MerryHolyDate"], ["%e6%b5%b7%e6%83%b3%e5%88%97%e8%bb%8a", "https://aqua.streamlink.to/KAISOU"], ["365", "https://cover.lnk.to/GirllovedbyAim"], ["violet", "https://inanis.streamlink.to/VIOLET"], ["364", "https://cover.lnk.to/KazewoAogishiReiyona"], ["hihi%e3%83%8f%e3%82%a4%e3%83%86%e3%83%b3%e3%82%b7%e3%83%a7%e3%83%b3%ef%bc%81", "https://matsuri.streamlink.to/hihi"], ["363", "https://cover.lnk.to/RightLeftYouYouPuppydogeyesMechokawaii"], ["caesura-of-despair", "https://irys.streamlink.to/CoD"], ["356", "https://cover.lnk.to/Unbalance"], ["%e9%a7%86%e3%81%91%e3%82%8d-%e5%a4%a9%e7%90%83%e3%80%81%e5%bd%97%e6%98%9f%e3%81%af%e5%a4%9c%e3%82%92%e8%b7%a8%e3%81%84%e3%81%a7", "https://suisei.streamlink.to/run"], ["362", "https://cover.lnk.to/HoloHawk"], ["sparks", "https://kiara.streamlink.to/SPARKS"], ["263", "https://cover.lnk.to/UFeelOverjoyed"], ["%e5%a4%aa%e9%99%bd%e5%b0%91%e5%a5%b3", "https://subaru.streamlink.to/TaiyouShoujyo"], ["262", "https://cover.lnk.to/REDHEART"], ["%e3%82%ad%e3%83%9f%e3%81%a0%e3%81%91%e3%81%ae%e3%83%a1%e3%83%ad%e3%83%87%e3%82%a3", "https://watame.streamlink.to/MelodyForYou"], ["261", "https://cover.lnk.to/NEWzomBIE"], ["bluerose-comet", "https://suisei.streamlink.to/bluerose"], ["259", "https://cover.lnk.to/SickbayMistake"], ["%e3%82%ad%e3%82%bb%e3%82%ad%e7%b5%90%e3%81%b3", "https://4th.streamlink.to/kisekiknot"], ["257", "https://cover.lnk.to/raimei"], ["reflect", "https://gawrgura.streamlink.to/reflect"], ["214", "https://cover.lnk.to/ReapervsSheepOuenver"], ["plasmagic-seasons", "https://h1g.streamlink.to/PlasmagicSeasons"], ["do-u", "https://cover.lnk.to/DOU"], ["spiral-tones", "https://streamlink.to/spiraltones"], ["211", "https://cover.lnk.to/IllusionNight"], ["lunch-with-me", "https://nene.streamlink.to/Lunchwithme"], ["%e5%85%a8%e5%8a%9b%e3%82%b8%e3%83%a3%e3%83%b3%e3%83%94%e3%83%b3%e3%82%b0%ef%bc%81", "https://cover.lnk.to/Zenryoku-Jumping"], ["ghost", "https://suisei.streamlink.to/GHOST"], ["kingworld", "https://cover.lnk.to/KINGWORLD"], ["%e3%81%93%e3%82%8d%e3%81%ad%e3%81%ae%e6%9c%80%e5%87%b6%e5%a4%a9%e7%81%bd%e2%98%86%e3%82%8f%e3%82%93%e3%81%a0%e3%81%b5%e3%81%89%e3%83%bc%e2%9d%a4%e3%82%8f%e3%83%bc%e3%82%8b%e3%81%a9", "https://korone.streamlink.to/WANDERFUL"], ["%e3%81%82%e3%81%84%e3%82%8f%e3%81%aa", "https://cover.lnk.to/Iwanna"], ["identity-voices", "https://id.streamlink.to/entityvoices"], ["%e3%81%82%e3%81%8f%e3%81%9f%e3%82%93%e3%81%ae%e3%81%93%e3%81%a8%e5%a5%bd%e3%81%8d%e3%81%99%e3%81%8e%e2%98%86%e3%82%bd%e3%83%b3%e3%82%b0%ef%bc%8ffor-the-win-2022-ver", "https://cover.lnk.to/aqutan"], ["smile-go", "https://flare.streamlink.to/SmileandGo"], ["daydream", "https://cover.lnk.to/Daydream"], ["%e6%84%9b%e3%81%ae%e5%b0%8f%e3%81%95%e3%81%aa%e6%ad%8c", "https://moona.streamlink.to/Ai"], ["a-new-start", "https://cover.lnk.to/ANewStart"], ["%e5%b1%85%e5%a0%b4%e6%89%80", "https://calliope.streamlink.to/ibasho"], ["aliceu", "https://cover.lnk.to/ALiCE"], ["%e3%81%ad%e3%81%ad%e3%81%ad%e3%81%ad%e3%81%ad%e3%81%ad%e3%81%ad%e3%81%ad%ef%bc%81%e5%a4%a7%e7%88%86%e8%b5%b0", "https://nene.streamlink.to/DAIBAKUSOU"], ["palette", "https://towa.streamlink.to/palette"], ["%e3%82%82%e3%81%90%e3%82%82%e3%81%90yummy", "https://okayu.streamlink.to/MoguMogu"], ["%e3%81%82%e3%81%99%e3%81%84%e3%82%8dclearsky", "https://hip.streamlink.to/AsuiroClearSky"], ["%e3%83%92%e3%83%ad%e3%82%a4%e3%83%b3%e3%82%aa%e3%83%bc%e3%83%87%e3%82%a3%e3%82%b7%e3%83%a7%e3%83%b3", "https://akirose.streamlink.to/HeroineAudition"], ["heart-challenger", "https://kiara.streamlink.to/HeartChallenger"], ["dreaming-days", "https://hip.streamlink.to/DreamingDays"], ["stardust-song", "https://hip.streamlink.to/STARDUSTSONG"], ["off-with-their-heads", "https://calliope.streamlink.to/OWTH"], ["suspect", "https://hip.streamlink.to/suspect"], ["%e3%81%95%e3%81%8f%e3%82%89%e8%89%b2%e3%83%8f%e3%82%a4%e3%83%86%e3%83%b3%e3%82%b7%e3%83%a7%e3%83%b3", "https://sakuramiko.streamlink.to/sakurairo"], ["%e3%81%a7%e3%81%84%e3%82%8a%ef%bd%9e%e3%81%a0%e3%81%84%e3%81%82%e3%82%8a%ef%bd%9e", "https://hip.streamlink.to/DAILYDIARY"], ["candy-go-round", "https://hip.streamlink.to/CandyGoRound"], ["%e3%81%ba%e3%81%93%e3%82%89%e3%82%93%e3%81%a0%e3%82%80%e3%81%b6%e3%82%8c%e3%81%84%e3%82%93", "https://pekora.streamlink.to/PEKORAMDOMBRAIN"], ["%e8%87%b3%e4%b8%8a%e4%b8%bb%e7%be%a9%e3%82%a2%e3%83%89%e3%83%88%e3%83%a9%e3%83%83%e3%82%af", "https://hip.streamlink.to/SHIJOSHUGIADTRUCK"], ["%e7%99%be%e8%8a%b1%e7%b9%9a%e4%b9%b1%e8%8a%b1%e5%90%b9%e9%9b%aa", "https://hip.streamlink.to/HyakkaRyoranHanafubuki"], ["%e6%84%9b%e6%98%a7%e3%82%b7%e3%83%a7%e3%82%b3%e3%83%a9%e3%83%bc%e3%83%86", "https://streamlink.to/aimai"], ["hacha-mecha-%e3%83%9f%e3%83%a9%e3%82%af%e3%83%ab", "https://streamlink.to/hacha"], ["hinotori", "https://kiara.streamlink.to/hinotori"], ["say%e3%83%95%e3%82%a1%e3%83%b3%e3%83%95%e3%82%a1%e3%83%bc%e3%83%ac", "https://sf.streamlink.to/say"], ["cursed-night", "https://moricalliope.streamlink.to/cn"], ["%e4%bb%8a%e5%ae%b5%e3%81%afhalloween-night", "https://hip.streamlink.to/Halloween"], ["%e3%82%b5%e3%82%af%e3%83%a9%e3%82%ab%e3%82%bc", "https://sakuramiko.streamlink.to/Sakurakaze"], ["dead-beats", "https://moricalliope.streamlink.to/DEADBEATS"], ["%e3%81%82%e3%81%8f%e3%81%82%e8%89%b2%e3%81%b1%e3%82%8c%e3%81%a3%e3%81%a8", "https://aqua.streamlink.to/palette"], ["ahoy-%e6%88%91%e3%82%89%e5%ae%9d%e9%90%98%e6%b5%b7%e8%b3%8a%e5%9b%a3%e2%98%86", "https://marine.streamlink.to/Ahoy"], ["%e3%82%b7%e3%83%a3%e3%83%ab%e3%82%a4%e3%83%bc%e3%82%b9", "https://akirosenthal.streamlink.to/SHALLYS"], ["%e3%82%ad%e3%83%a9%e3%83%a1%e3%82%ad%e3%83%a9%e3%82%a4%e3%83%80%e3%83%bc%e2%98%86", "https://hip.streamlink.to/KiramekiRider"], ["%e5%a4%a2%e8%a6%8b%e3%82%8b%e7%a9%ba%e3%81%b8", "https://hip.streamlink.to/YumemiruSoraHe"], ["shiny-smily-story", "https://hip.streamlink.to/ShinySmilyStory"]];
+const UA = { 'user-agent': 'nayo-nadayo fan project (non-profit; github.com/nayo-nadayo)', 'accept-language': 'ja' };
+const wait = ms => new Promise(r => setTimeout(r, ms)), rules = new Map(), stop = new Set();
+const site = h => h.split('.').slice(-2).join('.');
+const allowed = async u => {
+  const { host, origin, pathname } = new URL(u);
+  if (!rules.has(host)) {
+    let t = ''; try { const r = await fetch(`${origin}/robots.txt`, { headers: UA, signal: AbortSignal.timeout(15000) }); if (r.ok && /text\/plain/.test(r.headers.get('content-type') || '')) t = await r.text(); console.log(`@@ROBOTS ${host} ${r.status}`); } catch (e) { console.log(`@@ROBOTS ${host} ${e.name}`); }
+    const no = []; let mine = false, fresh = true;
+    for (const line of t.split('\n')) { const m = line.replace(/#.*/, '').match(/^\s*(user-agent|disallow|allow)\s*:\s*(.*?)\s*$/i); if (!m) continue; if (/user/i.test(m[1])) { if (fresh) mine ||= m[2] === '*'; else mine = m[2] === '*'; fresh = true; } else { fresh = false; if (mine && /^dis/i.test(m[1]) && m[2]) no.push(m[2]); } }
+    rules.set(host, no); await wait(1500);
   }
-  return '';
-}
-const dec = s => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-const HUB = /lnk\.to|lnkfi\.re|linkfire|orcd\.co|ffm\.to|linkco\.re|big-up/, seen = new Set(), queue = []; let listed = false, count = 0;
-
-// 1. 공식 MV 목록
-for (let p = 1; p <= 20; p++) {
-  const h = await get(`${B}/videos/?v_cat=mv&paged=${p}`), a = [...h.matchAll(/youtube\.com\/watch\?v=([\w-]{11})"[\s\S]*?<h3>([\s\S]*?)<\/h3>/g)];
-  for (const [, id, t] of a) console.log(`@@MV ${id}\t${dec(t)}`); if (!a.length) break;
-}
-// 2. 음원 목록과 상세, 3. 공식 듣기 링크는 따로 줄을 세워 함께 읽습니다
-const list = (async () => {
-  for (let p = 11; p <= 75; p++) {
-    const html = await get(`${B}/music/?paged=${p}`), items = [...html.slice(html.indexOf('class="music_list')).matchAll(/<a href="(https:\/\/hololive\.hololivepro\.com\/music\/[^"]+)">[\s\S]*?<h3>([\s\S]*?)<\/h3>\s*(?:<p>([\s\S]*?)<\/p>)?/g)];
-    if (!items.length) break; console.log(`@@PAGE ${p} ${items.length}`);
-    for (const [, url, h3, who] of items) {
-      if (seen.has(url)) continue; seen.add(url);
-      const d = await get(url), a = d.slice(d.indexOf('<article'), d.indexOf('</article>')), m = a.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/), date = m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
-      if (m && +m[1] >= YEAR) continue;
-      const box = a.slice(a.indexOf('txt_box')), links = [...new Set([...box.matchAll(/href="(https?:\/\/[^"]+)"/g)].map(x => dec(x[1])))];
-      const o = { id: url.split('/music/')[1].replace(/\/$/, ''), title: dec(h3), who: dec(who || ''), date, kind: [...(a.match(/<ul class="m_cat">([\s\S]*?)<\/ul>/)?.[1] || '').matchAll(/<li>([^<]*)/g)].map(x => x[1]), code: a.match(/品番：([\w-]+)/)?.[1] || '', links, text: dec(box).slice(0, 1500) };
-      count++; queue.push(o);
+  return !rules.get(host).some(p => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')).test(pathname));
+};
+let ok = 0;
+for (const [id, u] of LIST) {
+  const s = site(new URL(u).host); if (stop.has(s)) { console.log(`@@SKIP ${id} ${s}`); continue; }
+  if (!await allowed(u)) { console.log(`@@NOROBOT ${id} ${u}`); continue; }
+  try {
+    const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(25000) });
+    if (r.status === 403 || r.status === 429 || r.status === 503) { stop.add(s); console.log(`@@STOP ${s} ${r.status} ${u}`); }
+    else {
+      const h = (await r.text()).replace(/\\u002F|\\\//gi, '/').replace(/%2F/gi, '/').replace(/%3A/gi, ':').replace(/%3F/gi, '?').replace(/%3D/gi, '=');
+      const sp = [...new Set([...h.matchAll(/open\.spotify\.com\/(?:intl-\w+\/)?(album|track)\/([A-Za-z0-9]{22})/g)].map(x => `${x[1]}:${x[2]}`))].slice(0, 4), yt = [...new Set([...h.matchAll(/(?:list=(OLAK5uy_[\w-]+))|(?:youtube\.com\/watch\?v=([\w-]{11}))|(?:youtu\.be\/([\w-]{11}))/g)].map(x => x[1] || x[2] || x[3]))].slice(0, 4);
+      if (sp.length) ok++; console.log(`@@LINK ${id}\t${r.status}\t${new URL(r.url).host}\t${h.length}\t${sp.join(',')}\t${yt.join(',')}`);
     }
-  }
-  listed = true;
-})();
-const hubs = (async () => {
-  while (!listed || queue.length) {
-    const o = queue.shift(); if (!o) { await wait(300); continue; }
-    const hub = o.links.find(l => HUB.test(l));
-    if (hub) {
-      const h = (await get(hub)).replace(/\\\//g, '/');
-      o.spotify = [...new Set([...h.matchAll(/open\.spotify\.com\/(?:intl-\w+\/)?(album|track|playlist)\/([A-Za-z0-9]{22})/g)].map(x => `${x[1]}:${x[2]}`))];
-      o.yt = [...new Set([...h.matchAll(/(?:list=(OLAK5uy_[\w-]+))|(?:youtube\.com\/watch\?v=([\w-]{11}))|(?:youtu\.be\/([\w-]{11}))/g)].map(x => x[1] || x[2] || x[3]))];
-    }
-    console.log(`@@ITEM ${JSON.stringify(o)}`);
-  }
-})();
-await Promise.all([list, hubs]);
-// 4. 음원마다 공식 사이트가 붙인 멤버 이름표
-for (let p = 1; p <= 95; p++) {
-  const x = await get(`${B}/music/feed/?paged=${p}`), items = x.split('<item>').slice(1); if (!items.length) break;
-  for (const i of items) console.log(`@@TAG ${(i.match(/\/music\/([^/<]+)\//) || [])[1]}\t${[...i.matchAll(/<category>([\s\S]*?)<\/category>/g)].map(m => dec(m[1])).join(' | ')}`);
+  } catch (e) { console.log(`@@ERR ${id} ${e.name}`); }
+  await wait(5500);
 }
-console.log(`@@DONE ${count}`);
+console.log(`@@DONE ${ok}/${LIST.length}`);
