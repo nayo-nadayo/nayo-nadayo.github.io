@@ -19,6 +19,7 @@ const bad = [];
 const ids = new Set(); for (const s of songs) {
   if (!/^[\w-]{11}$/.test(s.id)) bad.push(`${s.title}: 영상 ID가 올바르지 않습니다`);
   if (ids.has(s.id)) bad.push(`${s.title}: 같은 영상이 두 번 있습니다`); ids.add(s.id);
+  if (s.was && (!/^[\w-]{11}$/.test(s.was) || songs.some(o => o.id === s.was))) bad.push(`${s.title}: was가 올바르지 않습니다`);
   if (!s.title || !/^\d{4}-\d{2}(-\d{2})?$/.test(s.date)) bad.push(`${s.id}: title 또는 date가 올바르지 않습니다`);
   if (s.group ? s.group !== 'all' && !members.generations.some(g => g.id === s.group) : !s.by?.length || s.by.some(m => !members.members[m])) bad.push(`${s.title}: by 또는 group이 멤버 목록에 없습니다`);
   if (s.spotify && !/^(album:)?[A-Za-z0-9]{22}$/.test(s.spotify)) bad.push(`${s.title}: spotify 주소가 올바르지 않습니다`);
@@ -34,6 +35,7 @@ const page = (img, up) => `<!doctype html><html><head><meta charset="utf-8"><tit
 for (const s of songs) {
   const scenes = Array.isArray(s.scenes) ? s.scenes : s.audio && !s.scenes ? [] : [1, 2, 3].map(n => `${s.scenes || s.id}/${n}`), dir = `${out}/s/v${s.id}`;
   await mkdir(dir, { recursive: true }); await writeFile(`${dir}/index.html`, page(`${s.id}/hqdefault`, '../../'));
+  if (s.was) { await mkdir(`${out}/s/v${s.was}`); await writeFile(`${out}/s/v${s.was}/index.html`, page(`${s.id}/hqdefault`, '../../')); } // 예전 ID로 공유한 링크
   for (const [i, at] of scenes.entries()) { await mkdir(`${dir}/${i + 1}`); await writeFile(`${dir}/${i + 1}/index.html`, page(at.replace('/', '/maxres'), '../../../')); }
 }
 console.log(`올해 ${now.length}곡, 지난 곡 ${past.length}곡, ${out} 준비 완료`);

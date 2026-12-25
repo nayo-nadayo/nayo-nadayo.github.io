@@ -16,7 +16,7 @@ const [cfg, thisYear, past, members, texts] = await Promise.all(['data/config.js
 // 소리를 어디서 가져올지: config.json의 sound가 "spotify"면 스포티파이, 아니면 YouTube
 const SPOTIFY = cfg.sound === 'spotify', player = SPOTIFY ? spotify : youtube;
 if (SPOTIFY) { document.body.classList.add('spotify'); spotify.start(); }
-const byId = new Map(songs.map(s => [s.id, s]));
+const byId = new Map([...songs.filter(s => s.was).map(s => [s.was, s]), ...songs.map(s => [s.id, s])]); // was: 영상을 바꾸기 전의 ID. 그때 공유한 링크도 그대로 열립니다
 // 스포티파이에 미리 듣기가 없는 올해 곡(noPreview)은 월별 카드에서 처음에는 뺍니다. 첫 화면에서 "미리듣기 되는 곡만"을 끄면 소리 대신 YouTube 링크와 함께 나옵니다
 const released = thisYear.filter(s => s.date <= cfg.cutoff), noPreview = SPOTIFY ? released.filter(s => !s.spotify).length : 0;
 let usable;
