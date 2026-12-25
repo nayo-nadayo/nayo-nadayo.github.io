@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- 링크를 붙였을 때 보이는 그림(icons/preview.png)의 원본. 창을 1200x630으로 열어 그대로 캡처합니다 -->
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: #fff; color: #222; font-family: Inter, system-ui, sans-serif; }
+.c { position: absolute; width: 222px; padding: 5px 5px 9px; background: #fff; border: 2px solid #333; border-radius: 11px; }
+.p { aspect-ratio: 16 / 9; display: grid; place-items: center; background: #ececec; color: #9a9a9a; font-weight: 600; font-size: 64px; letter-spacing: -.02em; }
+.m { position: absolute; left: 600px; top: 315px; width: 628px; height: 372px; transform: translate(-50%, -50%) rotate(-1deg); background: #fff; border: 2.5px solid #333; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+h1 { margin: 0; font-size: 92px; line-height: 1.06; font-weight: 600; letter-spacing: -.03em; }
+</style>
+<div class="m">
+  <svg viewBox="0 0 64 64" width="108" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 40v-6a22 22 0 0 1 44 0v6"/><rect x="6" y="38" width="12" height="18" rx="5"/><rect x="46" y="38" width="12" height="18" rx="5"/></svg>
+  <h1>How was<br>your 2026?</h1>
+</div>
+<script>
+// 1월부터 12월까지 카드가 놓일 자리: [가로, 세로, 기울기]
+[[126, 92, -5], [362, 84, 3], [600, 80, -2], [838, 86, 4], [1074, 92, -4], [1080, 315, 4], [1074, 540, -4], [838, 546, 3], [600, 550, -3], [362, 545, 4], [126, 538, -5], [120, 315, 5]].map(([x, y, r], i) =>
+  document.querySelector('.m').insertAdjacentHTML('beforebegin', `<div class="c" style="left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${r}deg)"><div class="p">${i + 1}</div></div>`));
+</script>

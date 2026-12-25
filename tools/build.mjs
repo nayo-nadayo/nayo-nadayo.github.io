@@ -9,7 +9,9 @@ await writeFile(`${out}/.nojekyll`, '');
 const js = await readdir('js'), code = await Promise.all([...js.map(f => `js/${f}`), 'css/style.css', 'index.html'].map(f => readFile(f, 'utf8')));
 const v = createHash('sha256').update(code.join()).digest('hex').slice(0, 8);
 for (const f of js) await writeFile(`${out}/js/${f}`, (await readFile(`js/${f}`, 'utf8')).replace(/(from '\.\/[\w-]+\.js)'/g, `$1?v=${v}'`));
-await writeFile(`${out}/index.html`, (await readFile('index.html', 'utf8')).replace('css/style.css"', `css/style.css?v=${v}"`).replace('js/app.js"', `js/app.js?v=${v}"`));
+// 링크 미리보기 그림은 전체 주소로 적어야 보여서, 저장소 이름으로 사이트 주소를 만들어 붙입니다
+const [owner, repo] = (process.env.GITHUB_REPOSITORY ?? 'nayo-nadayo/nayo-nadayo.github.io').split('/'), site = `https://${owner}.github.io/${repo === `${owner}.github.io` ? '' : `${repo}/`}`;
+await writeFile(`${out}/index.html`, (await readFile('index.html', 'utf8')).replace('css/style.css"', `css/style.css?v=${v}"`).replace('js/app.js"', `js/app.js?v=${v}"`).replace('content="icons/preview.png"', `content="${site}icons/preview.png"`));
 const read = async f => JSON.parse(await readFile(`data/${f}.json`)), { year, first } = await read('config'), now = await read('songs'), past = await read('past'), songs = [...now, ...past];
 const members = await read('members');
 // 데이터 검사: 잘못된 항목이 있으면 배포하지 않습니다

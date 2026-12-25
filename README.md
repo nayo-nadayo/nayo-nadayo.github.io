@@ -72,4 +72,6 @@ python3 -m http.server -d _site
 - 공식 로고와 이미지를 쓰지 않고, 비공식 안내를 지우지 않습니다.
 - [hololive production 2차 창작 가이드라인](https://hololivepro.com/terms/)을 따릅니다.
 
+사이트 링크를 X 같은 곳에 붙이면 `icons/preview.png`가 함께 보입니다. 그림의 원본은 `tools/preview.html`이고, 해가 바뀌면 연도를 고쳐 1200x630으로 다시 캡처합니다.
+
 국기 그림은 [flag-icons](https://github.com/lipis/flag-icons)(MIT)입니다. 곡, 영상, 캐릭터의 권리는 각 권리자에게 있습니다.
