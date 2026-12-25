@@ -23,18 +23,28 @@ function place(box) {
 }
 addEventListener('resize', () => { const s = cur(); if (s) place(s.box); });
 
-function open(song) {
+function open(song, tries = 1) {
   const u = uri(song), need = wanted.map(uri);
   while (slots.length >= SIZE) close(slots.find(s => s !== cur() && !need.includes(s.uri)) || slots.find(s => s !== cur()));
-  const box = el('div', 'spot off', el('div')), s = { uri: u, song, box, born: performance.now() };
+  const box = el('div', 'spot off', el('div')), s = { uri: u, song, box, tries, born: performance.now() };
   slots.push(s); home.append(box); if (spot) place(box);
   api.createController(box.firstChild, { uri: u, width: '100%', height: 152 }, c => {
     s.sp = c; if (s.gone) return c.destroy();
-    c.addListener('ready', () => { if (s.ready) return; s.ready = true; if (s !== cur()) return fill(); if (now.play) go(s); if (!quick) soon(); });
+    c.addListener('ready', () => { if (s.ready) return; s.ready = true; box.classList.add('on'); if (s !== cur()) return fill(); if (now.play) go(s); if (!quick) soon(); });
     c.addListener('playback_started', e => heard(s, e?.data));
     c.addListener('playback_update', ({ data }) => update(s, data));
   });
+  box.querySelector('iframe')?.addEventListener('load', () => setTimeout(retry, 2000 * tries, s));
   return s;
+}
+// 스포티파이 서버가 백 번에 한두 번은 플레이어 대신 오류 문구(upstream request timeout)를 보냅니다. 페이지가 다 왔는데도 준비됐다는 소식이 없으면 새로 엽니다
+function retry(s) {
+  if (s.ready || s.gone) return;
+  const mine = s === cur();
+  if (mine && s.tries > 1) noteEl.textContent = text.offlineSpotify;
+  if (s.tries > 4) { s.spent = true; return; } // 이 카드로 다시 오면 처음부터 다시 엽니다
+  close(s, true); if (!mine && !wanted.includes(s.song)) return;
+  const n = open(s.song, s.tries + 1); if (mine) { now.uri = n.uri; n.box.classList.remove('off'); }
 }
 function close(s, later) { // later: 자리만 비워 두고, 새 플레이어에서 소리가 난 다음에 없앱니다
   s.gone = true; clearTimeout(s.end); slots.splice(slots.indexOf(s), 1);
