@@ -18,7 +18,8 @@
     {"id": "regloss", "name": {"ko": "ReGLOSS", "ja": "ReGLOSS", "en": "ReGLOSS"}, "members": ["ao", "kanade", "ririka", "raden", "hajime"]},
     {"id": "justice", "name": {"ko": "Justice", "ja": "Justice", "en": "Justice"}, "members": ["erb", "gigi", "cecilia", "raora"]},
     {"id": "flowglow", "name": {"ko": "FLOW GLOW", "ja": "FLOW GLOW", "en": "FLOW GLOW"}, "members": ["riona", "niko", "su", "chihaya", "vivi"]},
-    {"id": "asobi", "name": {"ko": "아소비★​마와리타이!", "ja": "アソビ★まわり隊！", "en": "ASOBI★​MAWARI-TAI!"}, "members": ["kyoko", "mera", "tsuzuri", "sopia"]}
+    {"id": "asobi", "name": {"ko": "아소비★​마와리타이!", "ja": "アソビ★まわり隊！", "en": "ASOBI★​MAWARI-TAI!"}, "members": ["kyoko", "mera", "tsuzuri", "sopia"]},
+    {"id": "unitb", "name": {"ko": "UNIT B", "ja": "UNIT B", "en": "UNIT B"}, "members": ["neon", "mira", "lyra"]}
   ],
   "members": {
     "sora": {"ko": "토키노 소라", "ja": "ときのそら", "en": "Tokino Sora"},
@@ -99,6 +100,9 @@
     "kyoko": {"ko": "햐쿠토 쿄코", "ja": "百灯キョーコ", "en": "Hyakuto Kyoko"},
     "mera": {"ko": "아치치 메라", "ja": "熱千めら", "en": "Achichi Mera"},
     "tsuzuri": {"ko": "스즈나 츠즈리", "ja": "鈴鳴つづり", "en": "Suzuna Tsuzuri"},
-    "sopia": {"ko": "소라시나 소피아", "ja": "宙科そぴあ", "en": "Sorashina Sopia"}
+    "sopia": {"ko": "소라시나 소피아", "ja": "宙科そぴあ", "en": "Sorashina Sopia"},
+    "neon": {"ko": "요이나기 네온", "ja": "宵凪ネオン", "en": "Yoinagi Neon"},
+    "mira": {"ko": "레이메이 미라", "ja": "玲銘ミラ", "en": "Reimei Mira"},
+    "lyra": {"ko": "키요스미 라이라", "ja": "清澄ライラ", "en": "Kiyosumi Lyra"}
   }
 }

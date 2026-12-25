@@ -109,6 +109,7 @@
   {"id": "gF4UwqAvFOE", "date": "2026-08-01", "title": "サキミダレアッパレード♪", "by": ["miko"], "spotify": "album:2pBlnzNXbg85R7qFm9tQc1"},
   {"id": "hpZUwzlOBOY", "date": "2026-08-01", "title": "Spotlight", "group": "advent", "spotify": "album:20untdzWHCxkcQxNuo74wM"},
   {"id": "_buc53b7gs8", "date": "2026-08-02", "title": "現世アリス", "by": ["roboco"], "spotify": "album:2KAkquc3itCYH2Us2mlsRE"},
+  {"id": "2Danwap7QaA", "date": "2026-08-02", "title": "レゾナンス", "group": "unitb"},
   {"id": "uScdhQ-dA8E", "date": "2026-08-03", "title": "交錯 OMNIVERSE", "by": ["suisei"], "credit": "X VORDER RUNWAY"},
   {"id": "GTpQYXMbPgY", "date": "2026-08-06", "title": "Windy Traveler", "by": ["sora", "risu", "irys", "kanade"], "spotify": "album:5ajPM08qmjGAxOO2229ECa"},
   {"id": "XdgzEDySUS8", "date": "2026-08-07", "title": "LOVE MISSION♡", "by": ["zeta"], "spotify": "album:3Gq0c9XY4TszV1HRbd8gch"},
@@ -176,6 +177,7 @@
   {"id": "yOI1qMpfuRw", "date": "2026-10-08", "title": "Rewrite the Answer", "by": ["towa"], "spotify": "album:4NAOfJMNU8nuMpESamQkEa"},
   {"id": "rPW_mp-EOog", "date": "2026-10-09", "title": "スキ⇄スキ☆うろぼろす", "by": ["sora"], "spotify": "album:4ZzCB6F32y9D8lJS4Nif2e"},
   {"id": "wYpu_zz1P3c", "date": "2026-10-10", "title": "プリプリプリンセス", "by": ["luna"], "spotify": "album:4yzGWX28pMOO3ai17q4mTT"},
+  {"id": "lZPgy6bHPcQ", "date": "2026-10-10", "title": "フレアグランス", "group": "unitb", "spotify": "5NWS89o4WVvI8Tv5m7Ew36"},
   {"id": "WOZTqdQ6bnE", "date": "2026-10-11", "title": "RISING 酸", "by": ["koyori"], "spotify": "album:1jwMtBkU37DFjJsSZ0n9Na"},
   {"id": "LjuKylF4udw", "date": "2026-10-12", "title": "アイシカケ", "by": ["kanade"], "spotify": "album:00EVtj5kl8yiBi7reO8NF2"},
   {"id": "i5GP5VRzB4E", "date": "2026-10-13", "title": "PON-DERFUL!!!", "by": ["miko"], "spotify": "4ZHAJbOZR23mv3e94J1KIU"},
@@ -249,8 +251,10 @@
   {"id": "DQK5686ju5I", "date": "2026-12-17", "title": "NEVERLAND", "by": ["bae"]},
   {"id": "koebTsNjCNw", "date": "2026-12-19", "title": "Fear and Hope", "by": ["nerissa"], "spotify": "album:0yukJm2vZBV5unHLfRvsph"},
   {"id": "pmsbKKBT2zQ", "date": "2026-12-19", "title": "ウィンターマジック", "by": ["polka"]},
+  {"id": "CpPkI5bdkZw", "date": "2026-12-19", "title": "君のグレア", "by": ["lyra"]},
   {"id": "6QcMp9TUQ_Q", "date": "2026-12-21", "title": "Bloom Again", "by": ["ririka"]},
   {"id": "UsENQU490vs", "date": "2026-12-22", "title": "VOICE", "by": ["koyori"], "spotify": "74bjbvJEtsl4hgQ0xYxBgY"},
   {"id": "SioBX3EgF1g", "date": "2026-12-23", "title": "たいくつ♡ロマンティカ", "by": ["watame"], "credit": "角巻わため feat. ニア・リストン"},
-  {"id": "KoNY_0Dpey4", "date": "2026-12-23", "title": "WAYWARD", "by": ["watame"], "audio": true}
+  {"id": "KoNY_0Dpey4", "date": "2026-12-23", "title": "WAYWARD", "by": ["watame"], "audio": true},
+  {"id": "LJ8SDYuz0Lk", "date": "2026-12-24", "title": "曖昧コースター", "group": "unitb"}
 ]
