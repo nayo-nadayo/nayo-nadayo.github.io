@@ -227,7 +227,6 @@
   {"id": "rrKYQl7of7Y", "date": "2026-11-28", "title": "幽かに歌は聴こえていた", "by": ["lui"], "audio": true},
   {"id": "R20juZiqbEk", "date": "2026-11-28", "title": "好きにしてやる", "by": ["niko"], "spotify": "album:0Nd2AKdVpSFt0AxL8xPoUU"},
   {"id": "A9gZCW5G4ew", "date": "2026-11-30", "title": "My Horizon", "by": ["bae"], "spotify": "7IhLX9TMv8az2AKEbPCL4g"},
-  {"id": "mCrVExul35w", "date": "2026-11-30", "title": "Gratitune", "group": "regloss", "spotify": "album:3QG6X14kNFtELPfeO6mXeQ", "audio": true},
   {"id": "-m7Ae-BjVNU", "date": "2026-11-30", "title": "Seven Seasons", "by": ["nerissa"], "credit": "Waltz and Jam feat. Nerissa Ravencroft"},
   {"id": "fjWpdmF5SoE", "date": "2026-12-01", "title": "カイセイノウタ", "by": ["iroha"], "spotify": "album:0P4JxQlCIisJp0e9SgHhYO", "audio": true},
   {"id": "vTunVcfDvYw", "date": "2026-12-02", "title": "LꨄVE Y⌬U IN VIꨄARIUM", "by": ["koyori"], "spotify": "album:1LK0GGmmS7x3qMtx0OKYBs", "audio": true},
@@ -256,5 +255,8 @@
   {"id": "UsENQU490vs", "date": "2026-12-22", "title": "VOICE", "by": ["koyori"], "spotify": "74bjbvJEtsl4hgQ0xYxBgY"},
   {"id": "SioBX3EgF1g", "date": "2026-12-23", "title": "たいくつ♡ロマンティカ", "by": ["watame"], "credit": "角巻わため feat. ニア・リストン"},
   {"id": "KoNY_0Dpey4", "date": "2026-12-23", "title": "WAYWARD", "by": ["watame"], "audio": true},
-  {"id": "LJ8SDYuz0Lk", "date": "2026-12-24", "title": "曖昧コースター", "group": "unitb"}
+  {"id": "LJ8SDYuz0Lk", "date": "2026-12-24", "title": "曖昧コースター", "group": "unitb"},
+  {"id": "SzKFdSBoXng", "was": "mCrVExul35w", "date": "2026-12-25", "title": "Gratitune", "group": "regloss", "spotify": "album:3QG6X14kNFtELPfeO6mXeQ"},
+  {"id": "m0hjqPXYl2o", "date": "2026-12-25", "title": "花言葉", "by": ["sora", "azki", "iroha"]},
+  {"id": "Ep-m_Uet_O0", "date": "2026-12-26", "title": "Merry Go Home", "group": "gen0", "spotify": "7Fv8LCLsdvwiNfW0NajY6b", "audio": true}
 ]
