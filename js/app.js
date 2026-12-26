@@ -43,7 +43,9 @@ let lang = guess, t = texts[lang], entered = false;
 const memberName = m => members.members[m][lang] || members.members[m].en;
 const nameOf = o => o[lang] || o.en;
 const monthName = m => new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date(2026, m - 1, 1));
-const singer = s => s.credit || (s.group ? (s.group === 'all' ? 'hololive' : nameOf(members.generations.find(g => g.id === s.group).name)) : s.by.map(memberName).join(', '));
+// credit에 일본어로 적힌 멤버와 기수 이름은 영어와 인도네시아어 화면에서 영어 이름으로 바꿔 보여 줍니다
+const credit = s => !['en', 'id'].includes(lang) ? s.credit : s.credit && [...(s.by || []).map(m => members.members[m]), ...members.generations.map(g => g.name)].reduce((c, n) => c.replace(n.ja.replaceAll('\u200b', ''), n.en.replaceAll('\u200b', '')), s.credit);
+const singer = s => credit(s) || (s.group ? (s.group === 'all' ? 'hololive' : nameOf(members.generations.find(g => g.id === s.group).name)) : s.by.map(memberName).join(', '));
 function setLang(l) {
   lang = l; t = texts[l]; document.documentElement.lang = l; player.setText(t);
   $('title').textContent = document.title = `How was your ${cfg.year}?`;
@@ -300,7 +302,7 @@ function most() {
       $('deck').onclick = e => { if (!$('tree').hidden && e.target === $('deck')) shut(); };
       finder = openFinder($('tree'), tree, {
         gen: g => nameOf(g.name), member: memberName, together: t.together, all: members.all[lang], back: t.up, picture: s => shot(s, state.image[s.id]),
-        others: (s, me) => s.credit || (me && s.by?.length > 1 ? s.by.filter(x => x !== me).map(memberName).join(', ') : ''),
+        others: (s, me) => credit(s) || (me && s.by?.length > 1 ? s.by.filter(x => x !== me).map(memberName).join(', ') : ''),
       }, {
         down: (path, from) => { if (!leaving) visit(() => finder.go(path, from), { close: () => finder.go(parent(path)) }); },
         up: () => pos - base > 1 ? back() : finder.go(parent(finder.path)),
