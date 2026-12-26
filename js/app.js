@@ -55,7 +55,7 @@ function setLang(l) {
   for (const [id, k] of [['bPlay', 'play'], ['bShare', 'share'], ['grab', 'keep'], ['all', 'all']]) $(id).setAttribute('aria-label', t[k]);
   nameNew();
 }
-// 마지막 화면의 + 버튼. 링크를 받은 사람(guest)에게는 자기 것도 만들 수 있다고 글씨로 보여 줍니다
+// 마지막 화면의 ↻ 버튼(처음부터 다시). 링크를 받은 사람(guest)에게는 자기 것도 만들 수 있다고 글씨로 보여 줍니다
 function nameNew() { const b = $('bNew'), guest = b.classList.contains('guest'); b.setAttribute('aria-label', guest ? t.mine : t.make); b.querySelector('span').textContent = guest ? t.mine : ''; }
 
 /* ---------- 고른 카드와 공유 주소 ---------- */
